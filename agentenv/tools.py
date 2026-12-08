@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shlex
 import subprocess
 import tempfile
@@ -77,7 +78,12 @@ class Workspace:
             except subprocess.TimeoutExpired:
                 return False, f"tests exceeded {timeout:.0f}s"
             tail = (res.stdout + res.stderr).strip().splitlines()[-12:]
-            return res.returncode == 0, "\n".join(tail)
+            out = "\n".join(tail)
+            # Observations must replay byte for byte, so remove what changes every run:
+            # the random workspace path and unittest's timing line.
+            out = out.replace(str(root), "<workspace>")
+            out = re.sub(r"(Ran \d+ tests?) in [\d.]+s", r"\1 in Xs", out)
+            return res.returncode == 0, out
 
 
 @dataclass

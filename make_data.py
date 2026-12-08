@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Generate the SFT dataset from verified episodes.
+
+    python3 make_data.py [--out data/generated]
+
+Every row is produced by a real episode that ends in a solved workspace, then replayed
+before it is written. Variants differ in how the agent inspects the workspace after an
+error, so the model sees several recovery styles instead of one script.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+
+from agentenv import RecovererPolicy, TASKS, OraclePolicy, run_episode
+from agentenv.data import replay, row_hash, to_row, write_jsonl
+
+VARIANTS = {
+    "oracle": lambda t: OraclePolicy(t),
+    "inspect-list": lambda t: RecovererPolicy(t, inspect=("list_dir", {"path": "."})),
+    "inspect-read": lambda t: RecovererPolicy(
+        t, inspect=("read_file", {"path": next(iter(t.gold))})),
+    # preludes exist so each task's fault is actually reached:
+    #   check-first  calls run_tests   (parse-1's fault is a run_tests timeout)
+    #   search-first calls search     (mean-1's fault is a malformed search response)
+    "check-first": lambda t: RecovererPolicy(
+        t, inspect=("list_dir", {"path": "."}), prelude=({"tool": "run_tests", "args": {}},)),
+    "search-first": lambda t: RecovererPolicy(
+        t, inspect=("read_file", {"path": next(iter(t.gold))}),
+        prelude=({"tool": "search", "args": {"pattern": "def "}},)),
+}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default="data/generated")
+    args = ap.parse_args()
+
+    rows, seen, skipped = [], set(), []
+    for task in TASKS:
+        for name, make in VARIANTS.items():
+            result = run_episode(task, make(task), max_turns=8)
+            if not result.success:
+                skipped.append(f"{task.id}/{name}: {result.detail.splitlines()[:1]}")
+                continue
+            row = to_row(task, result, name)
+            h = row_hash(row)
+            if h in seen:
+                skipped.append(f"{task.id}/{name}: duplicate")
+                continue
+            ok, detail = replay(task, row)
+            if not ok:                      # never write an unverified row
+                print(f"REPLAY FAILED {task.id}/{name}: {detail}", file=sys.stderr)
+                return 1
+            seen.add(h)
+            rows.append(row)
+
+    os.makedirs(args.out, exist_ok=True)
+    # repo-disjoint split: every row of a repo lands in exactly one file
+    repos = sorted({r["repo"] for r in rows})
+    test_repo = repos[-1]
+    splits = {
+        "test": [r for r in rows if r["repo"] == test_repo],
+        "train": [r for r in rows if r["repo"] != test_repo],
+    }
+    for name, part in splits.items():
+        write_jsonl(part, os.path.join(args.out, f"{name}.jsonl"))
+
+    print(f"{len(rows)} verified rows -> {args.out}/{{train,test}}.jsonl "
+          f"(test repo: {test_repo})")
+    for name, part in splits.items():
+        variants = sorted({r['variant'] for r in part})
+        print(f"  {name:5}: {len(part):2} rows  variants={variants}")
+    for s in skipped:
+        print(f"  skipped {s}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

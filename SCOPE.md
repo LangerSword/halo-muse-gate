@@ -79,7 +79,7 @@ same held-out set.
 | Task definition (this file) | done |
 | Environment, fault injector, grader | **done and tested** (`agentenv/`, 19 tests pass) |
 | Episode runner and metrics | **done** (`demo.py` shows the measured separation) |
-| Data generation | not started |
+| Data generation | **first version done** (`make_data.py`): 11 verified rows, repo-disjoint split, every row replay-checked. Needs many more tasks to be a real dataset |
 | SFT run | blocked on the gate |
 | Eval harness on a real model | not started (the harness is model-agnostic; no model wired yet) |
 

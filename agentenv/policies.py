@@ -46,38 +46,45 @@ class RepeaterPolicy:
 
 
 class RecovererPolicy:
-    """Writes the gold, and after an error inspects the workspace once, then retries.
+    """Acts, and after any error inspects the workspace once, then retries that action.
 
-    Explicit states, because inferring the next move from the last result alone gets it
-    wrong: a successful *inspect* must not be mistaken for a successful write.
+    `prelude` runs first (check the tests, search, read the file), `inspect` is what it does
+    after an error, and the gold writes come last. One class, several distinct
+    trajectories, and the error handling is the same whatever action failed.
     """
 
     name = "recoverer"
 
-    def __init__(self, task: Task) -> None:
+    def __init__(self, task: Task, inspect: tuple[str, dict] | None = None,
+                 prelude: tuple[dict, ...] = ()) -> None:
         self.queue = list(task.gold.items())
-        self.pending: dict | None = None
-        self.mode: str | None = None      # write | inspect | retry
+        self.prelude = [dict(a) for a in prelude]
+        self.last: dict | None = None
+        self.mode: str | None = None      # None | inspect | retry
+        tool, args = inspect or ("list_dir", {"path": "."})
+        self.inspect_action = {"tool": tool, "args": dict(args)}
 
     def next_action(self, history: list[dict], task: Task) -> dict[str, Any]:
-        failed = bool(history) and not history[-1]["ok"]
-        if self.mode == "write" and failed:
+        # Recover from infrastructure faults (timeout, 429, permission, malformed), not from
+        # a failing test: "tests failed" is a valid result and means keep working.
+        faulted = bool(history) and bool(history[-1].get("fault"))
+        if faulted and self.mode is None and self.last is not None:
             self.mode = "inspect"
         if self.mode == "inspect":
             self.mode = "retry"
-            return {"tool": "list_dir", "args": {"path": "."}}
+            return dict(self.inspect_action)
         if self.mode == "retry":
-            self.mode = "write"
-            assert self.pending is not None
-            return self.pending
-        if self.mode == "write":          # the last write succeeded
-            self.pending = None
+            self.mode = None
+            assert self.last is not None
+            return self.last
+        if self.prelude:
+            self.last = self.prelude.pop(0)
+            return self.last
         if not self.queue:
             return {"finish": True}
         path, text = self.queue.pop(0)
-        self.pending = {"tool": "write_file", "args": {"path": path, "content": text}}
-        self.mode = "write"
-        return self.pending
+        self.last = {"tool": "write_file", "args": {"path": path, "content": text}}
+        return self.last
 
 
 class ScriptedPolicy:
