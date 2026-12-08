@@ -1,0 +1,13 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Training artefacts (checkpoints are tens of GB)
+checkpoints/
+halo-scratch/
+*.log
+
+# Secrets: never commit a key or an env file
+.env
+*.key

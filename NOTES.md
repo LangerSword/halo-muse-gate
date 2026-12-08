@@ -1,0 +1,156 @@
+# NOTES — why Muse Glimmer, and what the gate decides
+
+Written 2026-12-02, day 2 of 10. Deadline 10 Dec, 22:30 IST.
+
+## 1. What is already taken (checked against the repo, not the marketing)
+
+| Space | Status | Evidence |
+|---|---|---|
+| Reference/measurement harness | **Taken** | PR #302 by `hivaze`, opened 1 Dec: 55 benchmark rows, base-commit comparison, loss-band checks |
+| MoE kernels | **Taken** | `MekkCyber` PRs #168/#169/#170, open since 15 Nov |
+| TP + LoRA, DPO memory | **Taken** | `MagellaX` PRs #94/#242, Sept–Oct |
+| gpt-oss grouped GEMM | **Taken** | issue #267, measured, author wants to implement |
+| Hopper DSA matmul default | **Taken** | issue #253, measured, with a memory caveat |
+| Single-GPU / consumer LoRA measurements | **Partly taken** | issues #238, #255 with public measurement repos attached |
+
+Repo state: 1,950 stars, 268 forks, 24 open issues, last push 1 Dec.
+
+Conclusion: do not enter the framework-optimization tracks. The incumbents have
+two months of profiling and open PRs.
+
+## 2. Why the Meta track
+
+- Meta is **not** in the 24 Nov partner announcement. It is on the page as of 1 Dec.
+  The track is roughly a day old publicly.
+- Halo has **one** mention of Muse in the whole repo: `LigerMuseGlimmerCausalLMOutputWithPast`
+  in `halo/model_loading/liger/upstream_outputs.py`. No recipe, no example, no cookbook,
+  no supported-matrix row, no test.
+- Everyone who planned for three weeks has a gpt-oss plan with shipped recipes.
+  Switching to a 30B model with no recipe in eight days is work nobody signed up for.
+- Same prize as any track: $5k / $3k / $1k.
+
+## 3. Why it will probably just work
+
+Halo resolves the loader in `halo/model_loading/model_preparation.py` via
+`resolve_auto_model_class()`: any `model_type` present in transformers'
+`MODEL_FOR_IMAGE_TEXT_TO_TEXT_MAPPING_NAMES` loads through
+`AutoModelForImageTextToText`; everything else through `AutoModelForCausalLM`.
+
+transformers registers the family:
+
+```
+modeling_auto.py:1272  ("muse_glimmer", "MuseGlimmerForConditionalGeneration")
+modeling_auto.py:413   ("muse_glimmer", "MuseGlimmerModel")
+modeling_auto.py:415   ("muse_glimmer_text", "MuseGlimmerTextModel")
+```
+
+So Muse Glimmer takes the **VLM path**, not the causal-LM path. Precedent:
+Step-3.7 Flash is also a composite VLM with no text-only CausalLM sibling, and
+Halo's own notes say a text-only dataset on such a checkpoint "still takes the
+text data path". That is exactly our case: a VLM checkpoint, text-only rows.
+
+Version floor is satisfied: Meta requires transformers >= 5.15 and vLLM >= 0.28;
+the Halo image ships transformers 5.24.1 and vLLM 0.32.0.
+
+Residual risks, in order:
+
+1. `muse_glimmer` may be in the image-text mapping but absent from the pinned
+   transformers build's *installed* mapping (upstream `main` was checked, not the pin).
+2. LoRA target names. Guessed from the Gemma-2-derived decoder:
+   `q/k/v/o_proj`, `gate/up/down_proj`. PEFT prints "Excluded N of M matches"
+   if a name does not bind.
+3. VRAM. 29.6B bf16 is 55.7 GB of weights; LoRA at 1024 tokens should fit 80 GB,
+   but a 40 GB card will not.
+
+## 4. The gate
+
+`bash gate.sh probe` → class resolution, config only, no weights.
+`bash gate.sh train` → 6 LoRA steps on 24 hand-written rows.
+
+| Outcome | Next |
+|---|---|
+| exit 0, loss moves | Scale to the real task, build eval, take the Meta track |
+| refused arch | The wrapper file is the submission (and it is upstream-mergeable) |
+| OOM | QLoRA, shorter rows, or 8×H100 FSDP |
+
+## 5. What runs where
+
+Local: RTX 5060 Laptop **8 GB**, 14 GB RAM, docker has no `nvidia` runtime.
+Not usable — 17 GB even at 4-bit. Only the file-level checks run locally.
+
+AWS account (id redacted for publication), us-east-1, checked 2 Dec:
+
+| Item | Value |
+|---|---|
+| `p5.4xlarge` | 1× H100, 81,920 MiB, 16 vCPU, 256 GiB |
+| `g6e.xlarge` | 1× L40S, 45,776 MiB, 4 vCPU, 32 GiB |
+| p5.4xlarge spot | **$4.67/hr** (us-east-1a) |
+| g6e.xlarge spot | **$1.80/hr** (us-east-1a) |
+| Running On-Demand P quota | **0.0 vCPU — blocked** |
+
+So on-demand p5 is not available without a quota increase. Two ways through:
+
+1. **p5 spot** — cheapest, but spot P has its own quota; confirm it before
+   planning around it. ~3 hours ≈ $14.
+2. **g6e.xlarge spot** — no P quota needed, but 44.7 GB means **QLoRA only**
+   (bf16 weights are 55.7 GB). Still proves the loader and the LoRA bind, which
+   is most of the gate.
+3. **Competition credits** (Modal / HF Jobs / Baseten) — no AWS quota at all.
+   Check the Discord for what the team was issued before renting anything.
+
+GPU host: `p5.4xlarge` (1× H100 80 GB) is enough for the gate. Deep Learning AMI
+for driver + docker + nvidia-container-toolkit. 300 GB gp3: the checkpoint alone
+is 55.7 GB and the image is tens of GB.
+
+```bash
+aws ec2 run-instances --image-id <dlami> --instance-type p5.4xlarge \
+  --block-device-mappings '[{"DeviceName":"/dev/sda1","Ebs":{"VolumeSize":300,"VolumeType":"gp3"}}]' \
+  --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=halo-muse-gate}]'
+# then: scp -r halo-muse-gate ec2-user@<ip>:~ && ssh … 'bash halo-muse-gate/gate.sh probe'
+```
+
+Teardown: terminate the instance and confirm the EBS volume went with it
+(`DeleteOnTermination`). p5 capacity is not guaranteed; check the On-Demand
+quota before relying on it.
+
+## 6. If the gate passes — the actual submission
+
+Task: on-device agent tool use with failure recovery.
+Oracle: sandboxed filesystem tools, injected faults (timeout, malformed response,
+permission denied), deterministic end-state check. No judge, no LLM grading.
+Metric: task success rate and recovery rate on a repo-disjoint held-out set.
+
+Why this task: Meta's own release positions Glimmer on tool reliability and
+failure recovery. A delta there is on-thesis for the Meta judge, and the grader
+is cheap enough to run on every rollout.
+
+## 7. Day 8 update (2026-12-08): what can be settled without a GPU
+
+The laptop has a `.venv` with **transformers 5.25.0** (the Halo image pins 5.24.1, so
+this is one minor version ahead, not identical). Checked by reading the installed
+package, not by running it:
+
+- `transformers/models/muse_glimmer/` **exists**: `configuration_`, `modeling_`,
+  `image_processing_`, `video_processing_` and `processing_` modules. So the family is
+  registered in the build, and residual risk 1 in section 3 is mostly closed. The
+  remaining gap is the 5.24.1 pin in the image.
+- `modeling_muse_glimmer.py` imports `MultimodalCausalLMOutputWithPast` and defines
+  `MuseGlimmerConfig`, `MuseGlimmerTextConfig` and `MuseGlimmerVisionConfig`. There is a
+  separate **text** config and a text tower, which is the class a text-only SFT run would
+  want. Upstream registers it as `"muse_glimmer_text"` → `MuseGlimmerTextModel`.
+
+Still GPU-only: whether Halo's SFT loader picks the text tower or the whole VLM, whether
+the LoRA target names bind, and peak VRAM. The gate answers all three in one run.
+
+## 8. The decision that is left
+
+Nothing else can be proven on the laptop. The gate needs a GPU, and a GPU costs money:
+
+| Option | Cost | What it proves |
+|---|---|---|
+| `p5.4xlarge` spot (1× H100 80 GB) | ~$4.67/hr, ~2 h ≈ $10 | Full gate: bf16 30B, LoRA bind, loss |
+| `g6e.xlarge` spot (1× L40S 45 GB) | ~$1.80/hr | QLoRA only, loader + LoRA bind |
+| Competition credits (Modal / HF Jobs) | $0 to you | Depends on what was issued |
+
+The cheapest honest submission path is the H100 spot for about two hours. Confirm the
+spot P quota first, because On-Demand P is 0.0 vCPU on this account.

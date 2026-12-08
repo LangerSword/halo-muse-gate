@@ -1,0 +1,60 @@
+# 6-step LoRA smoke: Meta Muse Glimmer 30B on 24 hand-written instruction rows.
+#
+# Purpose: prove the architecture opens, the LoRA targets bind, and the loss
+# moves. Not a result — a gate. Peak memory at batch 1 / max_length 1024 with
+# gradient checkpointing should land well under 80 GB.
+#
+# If the loader refuses the composite VLM config, try text_only_model: true
+# first; if that key is rejected, this run is outcome 2 and the wrapper is the
+# deliverable.
+
+# --- Model ---
+model_name_or_path: meta-models/Muse-Glimmer-30B
+
+# --- Dataset (copied into the halo checkout by gate.sh) ---
+dataset:
+- ./gate/data/smoke.jsonl
+conversation_field: prompt
+test_size: 0.0
+
+# --- LoRA ---
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+# --- Training ---
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 8
+max_steps: 6
+learning_rate: 1.0e-04
+lr_scheduler_type: constant
+bf16: true
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+# --- Sequence ---
+max_length: 1024
+packing: false
+# SDPA on purpose: no family row pins a flash kernel for muse_glimmer, and its
+# sliding-window layers are the Gemma-style pattern Halo already refuses to
+# hand to FA2.
+
+# --- Output ---
+output_dir: checkpoints/muse-glimmer-lora-smoke
+save_strategy: "no"
+eval_strategy: "no"
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 0
