@@ -1,7 +1,7 @@
 # Scope
 
-What this repo is, what we post-train, and how we know it worked. Written 2026-12-08,
-two days before the White Circle Halo Post-Training Competition closes (10 Dec, 22:30 IST).
+What this repo is, what we post-train, and how we know it worked. Written 2026-12-08.
+The competition runs Dec 1-13, so submissions close 13 December.
 
 ## The one-sentence version
 
@@ -77,10 +77,11 @@ same held-out set.
 | Loader probe (`probe.py`, `gate.sh`) | written, **not yet run on a GPU** |
 | LoRA smoke config | written, not run |
 | Task definition (this file) | done |
-| Environment and fault injector | not started |
+| Environment, fault injector, grader | **done and tested** (`agentenv/`, 19 tests pass) |
+| Episode runner and metrics | **done** (`demo.py` shows the measured separation) |
 | Data generation | not started |
 | SFT run | blocked on the gate |
-| Eval harness | not started |
+| Eval harness on a real model | not started (the harness is model-agnostic; no model wired yet) |
 
 Nothing here has been trained yet. The gate decides in about two hours of GPU whether
 the Halo loader opens this model at all, and the first real number comes after that.

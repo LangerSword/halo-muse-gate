@@ -1,7 +1,22 @@
-# Gate: bring Meta Muse Glimmer into Halo
+# halo-muse-gate
 
 **Scope and plan: [`SCOPE.md`](SCOPE.md).** It defines the task, what we post-train, the
-metrics and the status of every piece. This README covers the gate script only.
+metrics and the status of every piece.
+
+We post-train Muse Glimmer 30B (LoRA, text tower) to recover from tool failures during
+agentic tool use, and we grade it with a deterministic end-state check. The environment,
+the fault injector and the grader in `agentenv/` are CPU-only and already tested.
+
+```bash
+python3 -m unittest discover -s tests -q   # 19 tests, no dependencies
+python3 demo.py                            # measured table: oracle vs recoverer vs repeater
+```
+
+`demo.py` output (real run): the oracle and the recoverer both reach `success_rate 1.0`,
+while the repeater gets `0.0` with 7 repeated failing calls per episode. That separation
+is the thing the harness exists to measure.
+
+## The GPU gate: can Halo load this model at all?
 
 Six-step LoRA on `meta-models/Muse-Glimmer-30B` inside `halo:hopper`.
 Purpose is not training. It answers one question in about 90 minutes of GPU:
@@ -57,7 +72,15 @@ gate. The train run needs the 55.7 GB checkpoint on a volume with room; keep
 
 ## Files
 
-- `gate.sh` — clone, image, env, probe, train, verdict
-- `probe.py` — runs inside the image, no weights downloaded
-- `configs/muse-glimmer-lora-smoke.yaml` — 6-step LoRA, SDPA, no packing
-- `data/smoke.jsonl` — 24 short instruction rows, `prompt` column
+- `agentenv/` - sandboxed workspace, tool set, deterministic fault injector, tasks, grader, episode runner
+- `tests/test_agentenv.py` - the harness's own tests
+- `demo.py` - runs every task against three policies and prints the measured table
+- `gate.sh` - clone, image, env, probe, train, verdict
+- `probe.sh` is not a thing: the probe is `probe.py`, run inside the image, no weights downloaded
+- `configs/muse-glimmer-lora-smoke.yaml` - 6-step LoRA, SDPA, no packing
+- `data/smoke.jsonl` - 24 short instruction rows, `prompt` column
+
+## License
+
+Our code is Apache-2.0 (`LICENSE`). Modifications to Halo, if any, are under the Halo
+License, per the competition terms.
