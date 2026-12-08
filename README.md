@@ -64,6 +64,31 @@ So the probe checks, in order:
 2. `AutoModelForCausalLM` vs `AutoModelForImageTextToText` — which one builds
 3. Halo's SFT loader opens the same class without `trust_remote_code`
 
+## Run the gate on HF Jobs
+
+`hf jobs` has real GPUs (`hf jobs hardware`): H200 at $5.00/hr, A100-large at $2.50/hr,
+L40S at $1.80/hr. That avoids the AWS P-quota problem entirely and spends competition
+credits instead of cash. `jobs/gate_in_job.sh` is the same gate without docker, because
+inside a job the container is the box.
+
+```bash
+hf auth login          # once, on the laptop (paste the token at the prompt)
+# probe: minutes, no weights downloaded
+hf jobs run --flavor h200 --secrets HF_TOKEN public.ecr.aws/whitecircle/halo:hopper \
+  bash -lc 'git clone --depth 1 https://github.com/LangerSword/halo-muse-gate /work &&
+            bash /work/jobs/gate_in_job.sh probe'
+# train: ~90 min plus the 55.7 GB download
+hf jobs run --flavor h200 --secrets HF_TOKEN public.ecr.aws/whitecircle/halo:hopper \
+  bash -lc 'git clone --depth 1 https://github.com/LangerSword/halo-muse-gate /work &&
+            bash /work/jobs/gate_in_job.sh train'
+hf jobs list && hf jobs logs <job-id>
+```
+
+`--secrets HF_TOKEN` reads the token from your environment, so export it first
+(`export HF_TOKEN=...` in your own shell) if `hf auth login` stored it somewhere else.
+Nothing here has been run yet: the token is not configured on this machine, so this
+section is the plan, not a result.
+
 ## Costs
 
 One `p5.4xlarge` (1× H100 80 GB) for a couple of hours is the whole bill for the
