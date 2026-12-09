@@ -15,7 +15,7 @@ model_name_or_path: meta-models/Muse-Glimmer-30B
 dataset:
 - ./gate/data/smoke.jsonl
 conversation_field: prompt
-test_size: 0.0
+test_size: 0.05
 
 # --- LoRA ---
 use_peft: true
