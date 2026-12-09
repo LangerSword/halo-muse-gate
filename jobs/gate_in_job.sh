@@ -4,22 +4,22 @@
 #   bash jobs/gate_in_job.sh probe
 #   bash jobs/gate_in_job.sh train
 #
-# Launched from the laptop with (see README, "Run the gate on HF Jobs"):
-#   hf jobs run --flavor h200 --secrets HF_TOKEN \
-#     public.ecr.aws/whitecircle/halo:hopper \
-#     bash -lc 'git clone --depth 1 https://github.com/LangerSword/halo-muse-gate /work &&
-#               bash /work/jobs/gate_in_job.sh probe'
+# Launched from the laptop by jobs/submit.sh, which clones this repo to /work.
 #
-# Differences from gate.sh: no docker, no --gpus, and the repo comes from GitHub
-# (the published version) instead of a local checkout.
+# Differences from gate.sh: no docker, no --gpus, the repo comes from GitHub (the
+# published version), and the Halo checkout is the one the image already ships at
+# /workspace/halo when it exists.
 set -euo pipefail
 
 MODE="${1:-probe}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-HALO_DIR="${HALO_DIR:-}"
 SCRATCH="${SCRATCH:-/scratch}"
-HALO_DIR="${HALO_DIR:-$SCRATCH/halo}"   # not /workspace: the job container already has one
+# The image ships Halo at /workspace/halo; prefer it so we run the pinned release.
+if [ -d /workspace/halo/.git ] && [ -z "${HALO_DIR:-}" ]; then
+  HALO_DIR=/workspace/halo
+fi
+HALO_DIR="${HALO_DIR:-$SCRATCH/halo}"
 TAG="${TAG:-1.3.0}"
 MODEL="${MODEL:-meta-models/Muse-Glimmer-30B}"
 
@@ -28,7 +28,6 @@ die() { printf '\n[gate] FAIL: %s\n' "$*" >&2; exit 1; }
 
 mkdir -p "$SCRATCH"/{hf,hf/datasets,tmp}
 export HF_HOME="$SCRATCH/hf" HF_DATASETS_CACHE="$SCRATCH/hf/datasets" TMPDIR="$SCRATCH/tmp"
-export HALO_DATA_ROOT="$SCRATCH"
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || die "no GPU in this job"
@@ -42,6 +41,11 @@ fi
 # Halo runs from the repo root, and `dataset` can only be set in the YAML.
 mkdir -p "$HALO_DIR/gate"
 cp -r "$HERE/configs" "$HERE/data" "$HALO_DIR/gate/"
+# The launcher resolves relative dataset paths against the image's WORKDIR, not the
+# shell's cwd, so write the absolute path into the copied config.
+CFG="$HALO_DIR/gate/configs/muse-glimmer-lora-smoke.yaml"
+sed -i "s|\./gate/data/smoke.jsonl|$HALO_DIR/gate/data/smoke.jsonl|" "$CFG"
+grep -n 'smoke.jsonl' "$CFG"
 
 cd "$HALO_DIR"
 
@@ -55,7 +59,7 @@ fi
 
 say "6-step LoRA on $MODEL (~55.7 GB download on first run)"
 set +e
-halo launch sft gate/configs/muse-glimmer-lora-smoke.yaml 2>&1 | tee /tmp/gate-train.log
+halo launch sft "$CFG" 2>&1 | tee /tmp/gate-train.log
 RC=${PIPESTATUS[0]}
 set -e
 
