@@ -12,6 +12,7 @@
 set -euo pipefail
 
 MODE="${1:-probe}"
+CONFIG="${2:-${CONFIG:-muse-glimmer-lora-smoke.yaml}}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 SCRATCH="${SCRATCH:-/scratch}"
@@ -43,9 +44,9 @@ mkdir -p "$HALO_DIR/gate"
 cp -r "$HERE/configs" "$HERE/data" "$HALO_DIR/gate/"
 # The launcher resolves relative dataset paths against the image's WORKDIR, not the
 # shell's cwd, so write the absolute path into the copied config.
-CFG="$HALO_DIR/gate/configs/muse-glimmer-lora-smoke.yaml"
-sed -i "s|\./gate/data/smoke.jsonl|$HALO_DIR/gate/data/smoke.jsonl|" "$CFG"
-grep -n 'smoke.jsonl' "$CFG"
+CFG="$HALO_DIR/gate/configs/$CONFIG"
+sed -i "s|\./gate/data/|$HALO_DIR/gate/data/|" "$CFG"
+grep -nE 'smoke|generated' "$CFG"
 
 cd "$HALO_DIR"
 
@@ -63,7 +64,7 @@ halo launch sft "$CFG" 2>&1 | tee /tmp/gate-train.log
 RC=${PIPESTATUS[0]}
 set -e
 
-LOG="$HALO_DIR/checkpoints/muse-glimmer-lora-smoke/log/run.log"
+LOG="$HALO_DIR/checkpoints/$(awk '/^output_dir:/{print $2}' "$CFG")/log/run.log"
 say "exit=$RC"
 [ -f "$LOG" ] && { say "last 25 log lines"; tail -25 "$LOG"; }
 

@@ -1,0 +1,51 @@
+# Real SFT on the generated recovery dataset (Halo).
+#
+# 39 verified rows, repo-disjoint from the held-out search-svc. This is the first run
+# that trains on our own data instead of the 24-row smoke set.
+#
+# dataset path: the launcher resolves relative paths against the image WORKDIR, so
+# gate_in_job.sh rewrites this to an absolute path before launching.
+
+model_name_or_path: meta-models/Muse-Glimmer-30B
+
+dataset:
+- ./gate/data/generated/train.jsonl
+conversation_field: prompt
+test_size: 0.05
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 4
+# Halo defaults to completion-only labels and needs assistant_message_template for
+# them; it has no family row for Muse Glimmer.
+train_on_completions_only: false
+max_steps: 20
+learning_rate: 1.0e-04
+lr_scheduler_type: constant
+bf16: true
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+max_length: 2048
+packing: false
+
+output_dir: checkpoints/muse-glimmer-recovery
+save_strategy: "no"
+eval_strategy: "no"
+
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 0
