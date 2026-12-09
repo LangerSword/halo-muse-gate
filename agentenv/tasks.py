@@ -146,10 +146,11 @@ def by_id(task_id: str) -> Task:
     raise KeyError(task_id)
 
 
-def split_repos(train: tuple[str, ...] = ("checkout-svc",), test: tuple[str, ...] = ("ledger-svc",)) -> dict:
+def split_repos(train: tuple[str, ...] = ("checkout-svc",), test: tuple[str, ...] = ("ledger-svc",),
+                tasks: tuple[Task, ...] = TASKS) -> dict:
     """Repo-disjoint split: a repo is in exactly one side, never both."""
     overlap = set(train) & set(test)
     if overlap:
         raise ValueError(f"repo in both splits: {overlap}")
-    return {"train": [t for t in TASKS if t.repo in train],
-            "test": [t for t in TASKS if t.repo in test]}
+    return {"train": [t for t in tasks if t.repo in train],
+            "test": [t for t in tasks if t.repo in test]}

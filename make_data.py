@@ -13,8 +13,9 @@ import argparse
 import os
 import sys
 
-from agentenv import RecovererPolicy, TASKS, OraclePolicy, run_episode
+from agentenv import RecovererPolicy, OraclePolicy, run_episode
 from agentenv.data import replay, row_hash, to_row, write_jsonl
+from agentenv.task_library import ALL_TASKS
 
 VARIANTS = {
     "oracle": lambda t: OraclePolicy(t),
@@ -38,7 +39,7 @@ def main() -> int:
     args = ap.parse_args()
 
     rows, seen, skipped = [], set(), []
-    for task in TASKS:
+    for task in ALL_TASKS:
         for name, make in VARIANTS.items():
             result = run_episode(task, make(task), max_turns=8)
             if not result.success:
