@@ -33,6 +33,10 @@ lora_target_modules:
 # --- Training ---
 per_device_train_batch_size: 1
 gradient_accumulation_steps: 8
+# Halo defaults to completion-only labels, which needs assistant_message_template
+# (the response marker its chat template renders). Muse Glimmer has no family row in
+# Halo, so the marker is unknown; train on the full sequence for the gate.
+train_on_completions_only: false
 max_steps: 6
 learning_rate: 1.0e-04
 lr_scheduler_type: constant
