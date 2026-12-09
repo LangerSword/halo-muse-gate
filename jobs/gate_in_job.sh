@@ -17,8 +17,9 @@ set -euo pipefail
 MODE="${1:-probe}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-HALO_DIR="${HALO_DIR:-/workspace/halo}"
+HALO_DIR="${HALO_DIR:-}"
 SCRATCH="${SCRATCH:-/scratch}"
+HALO_DIR="${HALO_DIR:-$SCRATCH/halo}"   # not /workspace: the job container already has one
 TAG="${TAG:-1.3.0}"
 MODEL="${MODEL:-meta-models/Muse-Glimmer-30B}"
 
