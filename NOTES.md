@@ -4,6 +4,9 @@ Written 2026-12-02, day 2 of 10. **Deadline: the competition page says Dec 1–1
 submissions close 13 Dec** (an earlier note here said 10 Dec, 22:30 IST; trust the page,
 which was re-read on 8 Dec).
 
+**Correction, 8 Dec:** the Halo image ships **transformers 5.26.0**, not the 5.24.1 this
+file assumed (measured in an HF Jobs run).
+
 ## 1. What is already taken (checked against the repo, not the marketing)
 
 | Space | Status | Evidence |

@@ -28,7 +28,7 @@ if hf auth whoami 2>&1 | grep -q 'Not logged in'; then
 fi
 
 # no HF_TOKEN needed: the repo and the checkpoint are public, so the job gets no secret
-CMD=(hf jobs run --flavor "$FLAVOR" --name "halo-gate-$MODE" "$IMAGE"
+CMD=(hf jobs run --detach --flavor "$FLAVOR" --name "halo-gate-$MODE" "$IMAGE"
      bash -c "set -e; (git clone --depth 1 $REPO /work 2>/dev/null || { curl -sL $REPO/archive/refs/heads/main.tar.gz | tar xz -C /tmp && mv /tmp/halo-muse-gate-main /work; }); bash /work/jobs/gate_in_job.sh $MODE")
 
 if [ "$MODE" = train ]; then
