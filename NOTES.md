@@ -163,7 +163,22 @@ VERDICT: a text-only path exists. Trainable without the vision tower.
 So the answer to "can Halo's stack even open this model" is yes at the transformers
 level, on the text tower. What the Halo SFT loader does with it is still untested.
 
-## 8. The decision that is left
+## 8. Gate result (8 Dec): OUTCOME 1
+
+Halo's generic path trains Muse Glimmer on one H200 (143 GB) with no wrapper. Job
+`6b19753c`, 6 LoRA steps in 29.1s, `train_loss 1.899`, final step loss `1.074`,
+`grad_norm 1.469`, `mean_token_accuracy 0.767`, and the LoRA targets bound.
+
+Three config fixes were needed: `test_size` in (0, 1), an absolute dataset path (the
+launcher resolves it against the image WORKDIR), and `train_on_completions_only: false`
+(completion-only labels need `assistant_message_template`, which Halo does not know for
+this family). The image also already ships Halo at `/workspace/halo` and runs Python 3.12
+with transformers 5.26.0.
+
+So the remaining work is not "can it train" but "is the task and its data good enough to
+move a number". `SCOPE.md` defines the task; the dataset is still 11 rows.
+
+## 9. The decision that is left
 
 Nothing else can be proven on the laptop. The gate needs a GPU, and a GPU costs money:
 

@@ -30,6 +30,22 @@ Three outcomes, and each one is a submission:
 | Refuses the arch | Halo has no `muse_glimmer` family | The wrapper file — first Muse support in Halo |
 | OOM at 30B bf16 | 80 GB not enough | QLoRA, or 2×H100 with FSDP |
 
+**Measured on 8 Dec (HF Jobs, 1× H200 143 GB): outcome 1.** Halo's generic path accepts
+Muse Glimmer with no wrapper. Six LoRA steps ran in 29.1s:
+
+```
+{'loss': '1.074', 'grad_norm': '1.469', 'mean_token_accuracy': '0.767', ...}
+100%|██████████| 6/6 [00:29<00:00,  4.46s/it]
+{'train_runtime': '29.09', 'train_loss': '1.899', ...}
+SFT training completed successfully!
+```
+
+Three config changes were needed to get there: `test_size` must be a proportion in
+(0, 1), the dataset path must be absolute (the launcher resolves it against the image
+WORKDIR), and `train_on_completions_only: false` (Halo requires
+`assistant_message_template` for completion-only labels, and it has no family row for
+Muse Glimmer). The LoRA target names bound without complaint.
+
 ## Run it
 
 ```bash
