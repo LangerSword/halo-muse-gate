@@ -38,8 +38,14 @@ cd "$HALO_DIR"
 say "training 20 steps on the recovery dataset"
 halo launch sft "$CFG" 2>&1 | tail -6
 
-ADAPTER=$(find "$HALO_DIR/checkpoints/muse-glimmer-recovery" -name adapter_config.json -printf '%h\n' | sort | tail -1)
-[ -n "$ADAPTER" ] || { say "no adapter was saved - training did not produce a checkpoint"; exit 1; }
+# output_dir is relative, and the launcher resolves it against /workspace, so the
+# adapter can be under either checkout. Search both.
+ADAPTER=$(for d in "$HALO_DIR" /workspace/halo; do
+            find "$d/checkpoints/muse-glimmer-recovery" -name adapter_config.json -printf '%h\n' 2>/dev/null
+          done | sort | tail -1)
+[ -n "$ADAPTER" ] || { say "no adapter was saved - training did not produce a checkpoint"
+                      find / -name adapter_config.json -not -path '*/node_modules/*' 2>/dev/null | head -5
+                      exit 1; }
 say "adapter: $ADAPTER"
 
 say "evaluating base vs adapter on the held-out repo"
