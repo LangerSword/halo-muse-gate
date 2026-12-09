@@ -178,7 +178,40 @@ with transformers 5.26.0.
 So the remaining work is not "can it train" but "is the task and its data good enough to
 move a number". `SCOPE.md` defines the task; the dataset is still 11 rows.
 
-## 9. The decision that is left
+## 10. First eval (9 Dec): the adapter made it worse
+
+One H200 job trained the adapter (20 LoRA steps, train_loss 0.4518) and evaluated base
+vs adapter on the held-out repo (`search-svc`, 2 tasks), same weights, seed and prompts,
+adapter toggled with PEFT's `disable_adapter()`:
+
+```
+arm: base (no adapter)
+  base     safe_div-14  success=False faulted=False turns=4
+  base     median-15    success=True  faulted=True  turns=7
+arm: post-trained (adapter on)
+  tuned    safe_div-14  success=False faulted=True  turns=3
+  tuned    median-15    success=False faulted=False turns=1
+== summary ==
+base   success 50.0%  recovery 1.0  turns 5.5  generations 15
+tuned  success  0.0%  recovery 0.0  turns 2.0  generations 6
+```
+
+Read it plainly: this adapter does not improve recovery. It degrades the model's ability
+to keep acting (6 generations vs 15, and one episode ended after a single turn). With 39
+training rows, 20 steps and full-sequence labels, the likely cause is overfitting to a
+narrow output shape, which breaks the model's tool-call formatting rather than teaching
+recovery.
+
+This is a negative result on a 2-task eval, so it is noisy, but it is not a reason to
+submit the claim. Next, in order of expected value:
+1. completion-only labels with a real `assistant_message_template`, so the loss is on the
+   actions and not on the echoed observations
+2. far more rows (the task library scales cheaply), and prompts that include the tool
+   protocol the eval uses
+3. a larger held-out set, so a 50% vs 0% difference is not two coin flips
+
+
+## 11. The decision that is left
 
 Nothing else can be proven on the laptop. The gate needs a GPU, and a GPU costs money:
 
