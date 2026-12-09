@@ -130,10 +130,9 @@ failure recovery. A delta there is on-thesis for the Meta judge, and the grader
 is cheap enough to run on every rollout.
 
 ## 7. Day 8 update (2026-12-08): what can be settled without a GPU
-
-The laptop has a `.venv` with **transformers 5.25.0** (the Halo image pins 5.24.1, so
-this is one minor version ahead, not identical). Checked by reading the installed
-package, not by running it:
+The laptop has a `.venv` with **transformers 5.25.0**. The Halo image turned out to ship
+**5.26.0**, not the 5.24.1 this file first assumed (measured 8 Dec in an HF Jobs run).
+Checked by reading the installed package, not by running it:
 
 - `transformers/models/muse_glimmer/` **exists**: `configuration_`, `modeling_`,
   `image_processing_`, `video_processing_` and `processing_` modules. So the family is
@@ -146,6 +145,23 @@ package, not by running it:
 
 Still GPU-only: whether Halo's SFT loader picks the text tower or the whole VLM, whether
 the LoRA target names bind, and peak VRAM. The gate answers all three in one run.
+
+### Measured in an HF Jobs run (8 Dec, H200 143 GB)
+
+```
+transformers 5.26.0
+model_type   : muse_glimmer
+architectures: ['MuseGlimmerForConditionalGeneration']
+text tower   : hidden=6656 layers=52 vocab=202048
+text model_type: muse_glimmer_text
+AutoModelForCausalLM        FAIL -> OSError (refuses the composite config)
+AutoModelForImageTextToText  OK   -> MuseGlimmerForConditionalGeneration  29.8B params (meta)
+AutoModel.from_config(text)  OK   -> MuseGlimmerTextModel                  26.5B params (meta)
+VERDICT: a text-only path exists. Trainable without the vision tower.
+```
+
+So the answer to "can Halo's stack even open this model" is yes at the transformers
+level, on the text tower. What the Halo SFT loader does with it is still untested.
 
 ## 8. The decision that is left
 
