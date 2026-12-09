@@ -81,7 +81,7 @@ same held-out set.
 | Episode runner and metrics | **done** (`demo.py` shows the measured separation) |
 | Data generation | **first version done** (`make_data.py`): 11 verified rows, repo-disjoint split, every row replay-checked. Needs many more tasks to be a real dataset |
 | SFT run | blocked on the gate |
-| Eval harness on a real model | not started (the harness is model-agnostic; no model wired yet) |
+| Eval harness on a real model | **usable now**: `agentenv/model_policy.py` (model-backed policy, tested on CPU with a fake client) and `eval_model.py` (base vs post-trained on the held-out repo). Needs a served endpoint to produce real numbers |
 
 Nothing here has been trained yet. The gate decides in about two hours of GPU whether
 the Halo loader opens this model at all, and the first real number comes after that.
