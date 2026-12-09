@@ -40,12 +40,14 @@ halo launch sft "$CFG" 2>&1 | tail -6
 
 # output_dir is relative, and the launcher resolves it against /workspace, so the
 # adapter can be under either checkout. Search both.
-ADAPTER=$(for d in "$HALO_DIR" /workspace/halo; do
-            find "$d/checkpoints/muse-glimmer-recovery" -name adapter_config.json -printf '%h\n' 2>/dev/null
-          done | sort | tail -1)
-[ -n "$ADAPTER" ] || { say "no adapter was saved - training did not produce a checkpoint"
-                      find / -name adapter_config.json -not -path '*/node_modules/*' 2>/dev/null | head -5
-                      exit 1; }
+# `|| true` matters: with set -e + pipefail a find on a missing dir kills the script.
+ADAPTER=$( { for d in "$HALO_DIR" /workspace/halo; do
+               find "$d/checkpoints/muse-glimmer-recovery" -name adapter_config.json -printf '%h\n' 2>/dev/null || true
+             done; } | sort | tail -1)
+[ -n "$ADAPTER" ] || {
+  ADAPTER=$(find / -path '*muse-glimmer-recovery*' -name adapter_config.json -printf '%h\n' 2>/dev/null | sort | tail -1 || true)
+}
+[ -n "$ADAPTER" ] || { say "no adapter was saved - training did not produce a checkpoint"; exit 1; }
 say "adapter: $ADAPTER"
 
 say "evaluating base vs adapter on the held-out repo"
