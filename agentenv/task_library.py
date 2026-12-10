@@ -308,3 +308,94 @@ def make_tasks() -> tuple[Task, ...]:
 
 
 ALL_TASKS: tuple[Task, ...] = TASKS + make_tasks()
+
+# Multi-bug scenarios: several failing modules per task, so a solution needs many
+# turns (run, read, fix, re-run, ...) instead of one write. Gold covers every module.
+MULTI_SPECS: tuple[dict, ...] = (
+    {"repo": "search-svc", "name": "textkit",
+     "instruction": "Three tests fail across textkit (wrap, slug, title). Make the whole suite pass without editing any test.",
+     "buggy": {
+         "wrap.py": "def wrap(s, n):\n    return s[:n]\n",
+         "slug.py": "def slug(s):\n    return s\n",
+         "title.py": "def title(s):\n    return s.upper()\n",
+     },
+     "fixed": {
+         "wrap.py": "def wrap(s, n):\n    return '\\n'.join(s[i:i + n] for i in range(0, len(s), n))\n",
+         "slug.py": "def slug(s):\n    return '-'.join(s.lower().split())\n",
+         "title.py": "def title(s):\n    return s.title()\n",
+     },
+     "tests": {
+         "wrap": "from wrap import wrap\n\nclass T(unittest.TestCase):\n"
+                 "    def test_wrap(self):\n        self.assertEqual(wrap('abcdef', 2), 'ab\\ncd\\nef')\n",
+         "slug": "from slug import slug\n\nclass T(unittest.TestCase):\n"
+                 "    def test_slug(self):\n        self.assertEqual(slug('Hello World'), 'hello-world')\n",
+         "title": "from title import title\n\nclass T(unittest.TestCase):\n"
+                  "    def test_title(self):\n        self.assertEqual(title('hello world'), 'Hello World')\n",
+     }},
+    {"repo": "checkout-svc", "name": "money",
+     "instruction": "Three tests fail across money (tax, rounding, discount). Make the whole suite pass without editing any test.",
+     "buggy": {
+         "tax.py": "def with_tax(p, r):\n    return p\n",
+         "rounding.py": "def money(x):\n    return int(x)\n",
+         "discount.py": "def apply_discount(t, pct):\n    return t - pct\n",
+     },
+     "fixed": {
+         "tax.py": "def with_tax(p, r):\n    return round(p * (1 + r), 2)\n",
+         "rounding.py": "def money(x):\n    return round(x + 1e-9, 2)\n",
+         "discount.py": "def apply_discount(t, pct):\n    return round(t * (1 - pct / 100), 2)\n",
+     },
+     "tests": {
+         "tax": "from tax import with_tax\n\nclass T(unittest.TestCase):\n"
+                "    def test_tax(self):\n        self.assertEqual(with_tax(100, 0.18), 118.0)\n",
+         "rounding": "from rounding import money\n\nclass T(unittest.TestCase):\n"
+                     "    def test_money(self):\n        self.assertEqual(money(2.345), 2.35)\n"
+                     "        self.assertEqual(money(2.344), 2.34)\n",
+         "discount": "from discount import apply_discount\n\nclass T(unittest.TestCase):\n"
+                     "    def test_discount(self):\n        self.assertEqual(apply_discount(200, 10), 180.0)\n",
+     }},
+    {"repo": "ledger-svc", "name": "ledger",
+     "instruction": "Three tests fail across ledger (running, balance, top). Make the whole suite pass without editing any test.",
+     "buggy": {
+         "running.py": "def running(xs):\n    t = 0\n    for x in xs:\n        t += x\n    return t\n",
+         "balance.py": "def balance(c, d):\n    return d - c\n",
+         "top.py": "def top(xs, n):\n    return sorted(xs)[:n]\n",
+     },
+     "fixed": {
+         "running.py": "def running(xs):\n    out, t = [], 0\n    for x in xs:\n        t += x\n        out.append(t)\n    return out\n",
+         "balance.py": "def balance(c, d):\n    return c - d\n",
+         "top.py": "def top(xs, n):\n    return sorted(xs, reverse=True)[:n]\n",
+     },
+     "tests": {
+         "running": "from running import running\n\nclass T(unittest.TestCase):\n"
+                    "    def test_running(self):\n        self.assertEqual(running([1, 2, 3]), [1, 3, 6])\n",
+         "balance": "from balance import balance\n\nclass T(unittest.TestCase):\n"
+                    "    def test_balance(self):\n        self.assertEqual(balance(100, 30), 70)\n",
+         "top": "from top import top\n\nclass T(unittest.TestCase):\n"
+                "    def test_top(self):\n        self.assertEqual(top([3, 9, 1], 2), [9, 3])\n",
+     }},
+)
+
+
+def make_multi_tasks() -> tuple[Task, ...]:
+    out = []
+    for i, spec in enumerate(MULTI_SPECS):
+        files = dict(spec["buggy"])
+        test_files = {}
+        for mod, body in spec["tests"].items():
+            test_files[f"tests/test_{mod}.py"] = "import unittest\n" + body
+        files.update(test_files)
+        out.append(Task(
+            id=f"{spec['name']}-multi-{i + 1}",
+            repo=spec["repo"],
+            instruction=spec["instruction"],
+            files=files,
+            gold=dict(spec["fixed"]),
+            test_cmd=TEST_CMD,
+            protected=tuple(sorted(test_files)),
+            faults=(_FAULTS[(i + 2) % len(_FAULTS)],),
+        ))
+    return tuple(out)
+
+
+LONG_HORIZON_TASKS: tuple[Task, ...] = MULTI_TASKS if (MULTI_TASKS := make_multi_tasks()) else ()
+EVERY_TASK: tuple[Task, ...] = ALL_TASKS + LONG_HORIZON_TASKS

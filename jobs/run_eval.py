@@ -28,7 +28,7 @@ BASE = os.environ.get("MODEL", "meta-models/Muse-Glimmer-30B")
 ADAPTER = os.environ.get("ADAPTER", "")
 SEED = int(os.environ.get("SEED", "0"))
 TEST_REPOS = tuple(os.environ.get("TEST_REPOS", "search-svc").split(","))
-MAX_TURNS = int(os.environ.get("MAX_TURNS", "10"))
+MAX_TURNS = int(os.environ.get("MAX_TURNS", "20"))   # multi-bug tasks need many cycles
 MAX_NEW = int(os.environ.get("MAX_NEW", "128"))
 
 # Forced on every episode: the first write is refused, the first test run times out.

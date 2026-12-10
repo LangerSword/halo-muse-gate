@@ -187,11 +187,15 @@ We record this because it is the useful part for anyone who repeats the work.
 
 ## 9. Limits
 
-- The tasks are small. They test repair and recovery, not long-horizon planning.
+- The tasks are small. They test repair and recovery, not long-horizon planning over a
+  large codebase. The multi-bug tasks need 10-12 turns, but they are still tiny repos.
 - We hold out one repository at a time.
 - We test one model family and one checkpoint.
 - The greedy decoder is deterministic. Seed variation comes from the data order.
 - We have not published the adapter on the Hub yet.
+
+*Since these runs we added three multi-bug tasks and a planner, so the dataset is now
+359 rows over 42 tasks. The numbers above were measured on the 302-row, 39-task dataset.*
 
 ## 10. Reproduce
 

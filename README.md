@@ -130,8 +130,10 @@ config, `AutoModelForImageTextToText` builds it, and the text tower builds on it
 
 ## Limits
 
+- The tasks are small repositories. The multi-bug tasks (`textkit-multi-1` and friends)
+  need 10-12 turns and a real repair loop, but they are not long-horizon planning over a
+  large codebase.
 - We hold out one repository at a time. `scripts/` has a run that holds out a second one.
-- The tasks are small. They test repair and recovery, not long-horizon planning.
 - We test one model family and one checkpoint.
 - The adapter is not on the Hub yet.
 

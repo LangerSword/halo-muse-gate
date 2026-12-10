@@ -16,7 +16,8 @@ import sys
 from agentenv import RecovererPolicy, OraclePolicy, run_episode
 from agentenv.data import replay, row_hash, to_row, write_jsonl
 from agentenv.policies import DiagnosePolicy, VerifyingPolicy
-from agentenv.task_library import ALL_TASKS
+from agentenv.planner import PlannerPolicy
+from agentenv.task_library import EVERY_TASK
 
 VARIANTS = {
     "oracle": lambda t: OraclePolicy(t),
@@ -39,6 +40,8 @@ VARIANTS = {
     "diagnose": lambda t: DiagnosePolicy(t),
     "diagnose-list": lambda t: DiagnosePolicy(t, first={"tool": "list_dir", "args": {"path": "."}}),
     "diagnose-search": lambda t: DiagnosePolicy(t, first={"tool": "search", "args": {"pattern": "def "}}),
+    # the long-horizon loop: verify, repair one module, verify again
+    "plan": lambda t: PlannerPolicy(t),
 }
 
 
@@ -51,9 +54,10 @@ def main() -> int:
     args = ap.parse_args()
 
     rows, seen, skipped = [], set(), []
-    for task in ALL_TASKS:
+    for task in EVERY_TASK:
         for name, make in VARIANTS.items():
-            result = run_episode(task, make(task), max_turns=8)
+            # 20 turns: the multi-bug tasks need many run/read/fix cycles
+            result = run_episode(task, make(task), max_turns=20)
             if not result.success:
                 skipped.append(f"{task.id}/{name}: {result.detail.splitlines()[:1]}")
                 continue
