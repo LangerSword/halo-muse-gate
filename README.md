@@ -12,6 +12,8 @@ We repeat the test with a second held-out repository (`auth-svc`, 8 tasks). The 
 holds: base 0/8, post-trained 15/24 (62.5%), p < 0.001 on pairs, p = 0.062 per task. See
 `NOTES.md` section 11d.
 
+The full write-up is in [`REPORT.md`](REPORT.md).
+
 ## The whiteboard
 
 What happens to the model:
@@ -116,6 +118,7 @@ submitters. Each job trains the adapters and then scores both arms.
 | `scripts/` | submit and monitor helpers |
 | `tests/` | the harness's own tests |
 | `SCOPE.md` | what the project is and what the metrics mean |
+| `REPORT.md` | the submission report: method, results, limits |
 | `NOTES.md` | the research trail: the gate, four runs, what failed and why |
 
 ## The loader gate
