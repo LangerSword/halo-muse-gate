@@ -211,7 +211,33 @@ submit the claim. Next, in order of expected value:
 3. a larger held-out set, so a 50% vs 0% difference is not two coin flips
 
 
-## 11. The decision that is left
+## 11. Where it landed (9 Dec, four Halo runs)
+
+Same protocol every time (one H200 job: train, then base vs adapter on the 6 held-out
+`search-svc` tasks, same weights, seed and prompts, adapter toggled with
+`disable_adapter()`).
+
+| run | data | steps | base success | tuned success | tuned recovery | tuned turns |
+|---|---|---|---|---|---|---|
+| 1 | 39 rows, full-sequence loss | 20 | 50% | 0% | 0.0 | 2.0 |
+| 2 | 78 rows, full-sequence loss | 40 | 50% | 33% | 0.0 | 1.7 |
+| 3 | 100 rows, completion-only labels, verify episodes | 40 | 50% | 33% | 0.0 | 1.7 |
+| 4 | 166 rows, + three diagnose openers | 60 | 50% | **83%** | 0.5 | 1.7 |
+
+Run 4 detail: tuned solved `safe_div-14` (with a fault), `median-15`, `unique_names-20`,
+`trim_prefix-21` and `is_palindrome-23`, and failed `percent-22` (with a fault).
+
+What the four runs say:
+- **Success clearly improved in the last run: 50% -> 83%**, five of six held-out tasks.
+- **Recovery is not established.** Base recovered on its single faulted episode (1/1);
+  the adapter recovered on 1 of 2. That is noise, not a claim.
+- The adapter solves in fewer turns now (1.7 vs 5.2), so it learned to act directly
+  instead of exploring. With 6 tasks and one seed, none of this is a statistical result.
+
+What would make it one: more held-out tasks, several seeds, and faults forced on every
+episode so recovery has more than one or two samples.
+
+## 12. The decision that is left
 
 Nothing else can be proven on the laptop. The gate needs a GPU, and a GPU costs money:
 

@@ -79,12 +79,13 @@ same held-out set.
 | Task definition (this file) | done |
 | Environment, fault injector, grader | **done and tested** (`agentenv/`, 19 tests pass) |
 | Episode runner and metrics | **done** (`demo.py` shows the measured separation) |
-| Data generation | **first version done** (`make_data.py`): 11 verified rows, repo-disjoint split, every row replay-checked. Needs many more tasks to be a real dataset |
-| SFT run | blocked on the gate |
+| Data generation | **done** (`make_data.py`): 166 rows from 23 tasks over 4 repos, repo-disjoint split, every row replay-checked |
+| SFT run | **done on Halo** (four H200 runs, see NOTES section 11) |
 | Eval harness on a real model | **usable now**: `agentenv/model_policy.py` (model-backed policy, tested on CPU with a fake client) and `eval_model.py` (base vs post-trained on the held-out repo). Needs a served endpoint to produce real numbers |
+| Measured result | **success 50% -> 83% on 6 held-out tasks** after SFT (run 4, see NOTES section 11). Recovery is not established: 1/2 with a fault vs base 1/1 |
 
-Nothing here has been trained yet. The gate decides in about two hours of GPU whether
-the Halo loader opens this model at all, and the first real number comes after that.
+The model trains in Halo and the adapter improved held-out success in the last run.
+The recovery claim, the part this project is about, is still unproven.
 
 ## Non-goals
 
