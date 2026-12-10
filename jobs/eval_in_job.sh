@@ -19,6 +19,7 @@ HALO_DIR="${HALO_DIR:-}"
 HALO_DIR="${HALO_DIR:-$SCRATCH/halo}"
 MODEL="${MODEL:-meta-models/Muse-Glimmer-30B}"
 SEEDS="${SEEDS:-1 2 3}"
+TEST_REPOS="${TEST_REPOS:-search-svc}"
 CONFIG=muse-glimmer-sft-recovery.yaml
 
 say() { printf '\n[eval] %s\n' "$*"; }
@@ -33,6 +34,18 @@ nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 
 mkdir -p "$HALO_DIR/gate"
 cp -r "$HERE/configs" "$HERE/data" "$HALO_DIR/gate/"
+
+# A held-out repo must never appear in training. The committed dataset holds out
+# search-svc, so checking a different repo means regenerating the split here, with
+# that repo excluded, before anything is trained.
+if [ "$TEST_REPOS" != "search-svc" ]; then
+  say "regenerating the split with $TEST_REPOS held out (the committed data holds out search-svc)"
+  rm -rf "$HALO_DIR/gate/data/generated"
+  mkdir -p "$HALO_DIR/gate/data/generated"
+  ( cd "$HERE" && python3 make_data.py --test-repo "$TEST_REPOS" --out "$HALO_DIR/gate/data/generated" )
+  ( cd "$HERE" && python3 make_seeded_data.py --src "$HALO_DIR/gate/data/generated/train.jsonl" )
+fi
+
 CFG="$HALO_DIR/gate/configs/$CONFIG"
 sed -i "s|\./gate/data/|$HALO_DIR/gate/data/|" "$CFG"
 
@@ -42,7 +55,7 @@ if [ "${BASE_ONLY:-0}" = 1 ]; then
   # The base arm is deterministic, so one run covers every seed. It is re-run here
   # because `hf jobs logs` truncates and dropped most of the base lines.
   say "base arm only, faults forced on every episode"
-  ADAPTER="" SEED=0 MODEL="$MODEL" python "$HERE/jobs/run_eval.py" 2>&1 | grep -vE 'Warning|warn' | tail -20
+  ADAPTER="" SEED=0 MODEL="$MODEL" TEST_REPOS="$TEST_REPOS" python "$HERE/jobs/run_eval.py" 2>&1 | grep -vE 'Warning|warn' | tail -20
   exit 0
 fi
 
@@ -60,8 +73,8 @@ for SEED in $SEEDS; do
                done; } | sort | tail -1)
   [ -n "$ADAPTER" ] || { say "seed $SEED: no adapter saved"; exit 1; }
   say "seed $SEED: adapter $ADAPTER; evaluating with a fault forced on every episode"
-  SKIP_BASE="$SKIP_BASE" ADAPTER="$ADAPTER" SEED="$SEED" MODEL="$MODEL" python "$HERE/jobs/run_eval.py" 2>&1 \
-    | grep -vE 'Warning|warn' | tail -40
+  SKIP_BASE="$SKIP_BASE" ADAPTER="$ADAPTER" SEED="$SEED" MODEL="$MODEL" TEST_REPOS="$TEST_REPOS" \
+    python "$HERE/jobs/run_eval.py" 2>&1 | grep -vE 'Warning|warn' | tail -40
   SKIP_BASE=1     # only the first seed evaluates the base arm
 done
 

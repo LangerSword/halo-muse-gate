@@ -45,6 +45,9 @@ VARIANTS = {
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data/generated")
+    ap.add_argument("--test-repo", default=None,
+                    help="repo to hold out (default: the last one alphabetically). "
+                         "Hold out a different repo to check the result is not repo-specific.")
     args = ap.parse_args()
 
     rows, seen, skipped = [], set(), []
@@ -69,7 +72,10 @@ def main() -> int:
     os.makedirs(args.out, exist_ok=True)
     # repo-disjoint split: every row of a repo lands in exactly one file
     repos = sorted({r["repo"] for r in rows})
-    test_repo = repos[-1]
+    test_repo = args.test_repo or repos[-1]
+    if test_repo not in repos:
+        print(f"unknown test repo {test_repo!r}; have {repos}", file=sys.stderr)
+        return 2
     splits = {
         "test": [r for r in rows if r["repo"] == test_repo],
         "train": [r for r in rows if r["repo"] != test_repo],
