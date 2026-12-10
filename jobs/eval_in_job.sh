@@ -38,6 +38,14 @@ sed -i "s|\./gate/data/|$HALO_DIR/gate/data/|" "$CFG"
 
 cd "$HALO_DIR"
 
+if [ "${BASE_ONLY:-0}" = 1 ]; then
+  # The base arm is deterministic, so one run covers every seed. It is re-run here
+  # because `hf jobs logs` truncates and dropped most of the base lines.
+  say "base arm only, faults forced on every episode"
+  ADAPTER="" SEED=0 MODEL="$MODEL" python "$HERE/jobs/run_eval.py" 2>&1 | grep -vE 'Warning|warn' | tail -20
+  exit 0
+fi
+
 for SEED in $SEEDS; do
   say "seed $SEED: training 60 steps on train.seed$SEED.jsonl"
   sed -i "s|train\(\.seed[0-9]*\)\?\.jsonl|train.seed$SEED.jsonl|" "$CFG"

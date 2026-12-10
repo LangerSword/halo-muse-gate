@@ -25,7 +25,7 @@ from agentenv.model_policy import ModelPolicy                      # noqa: E402
 from agentenv.task_library import ALL_TASKS                        # noqa: E402
 
 BASE = os.environ.get("MODEL", "meta-models/Muse-Glimmer-30B")
-ADAPTER = os.environ["ADAPTER"]
+ADAPTER = os.environ.get("ADAPTER", "")
 SEED = int(os.environ.get("SEED", "0"))
 TEST_REPOS = tuple(os.environ.get("TEST_REPOS", "search-svc").split(","))
 MAX_TURNS = int(os.environ.get("MAX_TURNS", "10"))
@@ -77,6 +77,8 @@ def main() -> int:
     print("arm: base (no adapter)", flush=True)
     arm("base", tasks, model, tok)
 
+    if not ADAPTER:
+        return 0
     print(f"loading adapter {ADAPTER}", flush=True)
     tuned_model = PeftModel.from_pretrained(model, ADAPTER)
     tuned_model.eval()
