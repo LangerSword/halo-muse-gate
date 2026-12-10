@@ -15,7 +15,7 @@ import sys
 
 from agentenv import RecovererPolicy, OraclePolicy, run_episode
 from agentenv.data import replay, row_hash, to_row, write_jsonl
-from agentenv.policies import VerifyingPolicy
+from agentenv.policies import DiagnosePolicy, VerifyingPolicy
 from agentenv.task_library import ALL_TASKS
 
 VARIANTS = {
@@ -34,6 +34,8 @@ VARIANTS = {
     # runs the tests after the fix and only stops once they pass: the behaviour the
     # eval rewards, which short episodes do not teach
     "verify": lambda t: VerifyingPolicy(t, inspect=("list_dir", {"path": "."})),
+    # fail first, read the error, then fix and verify: what recovery actually looks like
+    "diagnose": lambda t: DiagnosePolicy(t),
 }
 
 

@@ -118,6 +118,46 @@ class VerifyingPolicy(RecovererPolicy):
         return super().next_action(history, task)
 
 
+class DiagnosePolicy(RecovererPolicy):
+    """A realistic recovery: read the test, try a plausible fix, watch it fail, then fix it.
+
+    The first write is the buggy file unchanged, which is what a model does when it has
+    not understood the failure yet. The point of the episode is the middle: a failing
+    test result, a read of the code, and only then the correct patch, verified.
+    """
+
+    name = "diagnose"
+
+    def __init__(self, task: Task) -> None:
+        super().__init__(task)
+        path = next(iter(task.gold))
+        self.script: list[dict] = [
+            {"tool": "read_file", "args": {"path": f"tests/test_{path.removesuffix('.py')}.py"}},
+            {"tool": "write_file", "args": {"path": path, "content": task.files[path]}},  # no-op attempt
+            {"tool": "run_tests", "args": {}},
+            {"tool": "read_file", "args": {"path": path}},
+            {"tool": "write_file", "args": {"path": path, "content": task.gold[path]}},
+            {"tool": "run_tests", "args": {}},
+        ]
+        self.step = 0
+
+    def next_action(self, history: list[dict], task: Task) -> dict[str, Any]:
+        if history and history[-1].get("fault") and self.mode is None:
+            self.mode = "inspect"
+        if self.mode == "inspect":
+            self.mode = "retry"
+            return {"tool": "list_dir", "args": {"path": "."}}
+        if self.mode == "retry":
+            self.mode = None
+            assert self.last is not None
+            return self.last
+        if self.step < len(self.script):
+            self.last = self.script[self.step]
+            self.step += 1
+            return self.last
+        return {"finish": True}
+
+
 class ScriptedPolicy:
     """Replays a fixed list of actions, then finishes. For tests and demos."""
 
