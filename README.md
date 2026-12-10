@@ -8,6 +8,10 @@ tool failure.
 three seeds). Both statistical tests agree (p < 0.001 on 42 pairs, p = 0.001 on one vote
 per task).
 
+We repeat the test with a second held-out repository (`auth-svc`, 8 tasks). The result
+holds: base 0/8, post-trained 15/24 (62.5%), p < 0.001 on pairs, p = 0.062 per task. See
+`NOTES.md` section 11d.
+
 ## The whiteboard
 
 What happens to the model:

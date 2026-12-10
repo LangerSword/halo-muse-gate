@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect RESULT/SUMMARY/FINAL_RESULTS lines from a job's log into results/paired_v2.json.
+"""Collect RESULT/SUMMARY/FINAL_RESULTS lines from a job's log into results/paired_auth.json.
 
     python3 collect.py <job-id>
 
@@ -41,7 +41,7 @@ for seed in tuned_seeds:
         paired_base.append(base_by_task[r["task"]])
         paired_tuned.append(r["success"])
 
-out = Path("results/paired_v2.json")
+out = Path("results/paired_auth.json")
 out.write_text(json.dumps({
     "_note": (f"Job {job}. 14 held-out tasks x {len(tuned_seeds)} seeds, faults forced on every "
               "episode. Base is deterministic, so its outcomes are reused across seeds."),
@@ -56,7 +56,7 @@ for seed in tuned_seeds:
 task_rows = sorted(per_task)
 base_task = [base_by_task[t] for t in task_rows]
 tuned_task = [sum(per_task[t]) * 2 > len(per_task[t]) for t in task_rows]
-Path("results/paired_v2_by_task.json").write_text(json.dumps({
+Path("results/paired_auth_by_task.json").write_text(json.dumps({
     "_note": f"Job {job}, one vote per task (majority of {len(tuned_seeds)} seeds).",
     "base": base_task, "tuned": tuned_task}, indent=1) + "\n")
 

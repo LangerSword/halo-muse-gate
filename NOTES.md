@@ -304,6 +304,25 @@ forced tool fault zero times, and the post-trained adapters recover in about thr
 quarters of episodes, consistently across three seeds (10-11 of 14 each). The earlier
 six-task run was too small to decide this; it did not point the wrong way.
 
+### 11d. The same evaluation on a second held-out repo (9 Dec)
+
+To check that the result is not specific to one repository, we hold out `auth-svc`
+(8 tasks) instead. The job regenerates the split with that repo excluded from training
+(`make_data.py --test-repo auth-svc`), so there is no leakage. Results:
+`results/paired_auth.json`, `results/paired_auth_by_task.json`.
+
+| held-out repo | base | post-trained | paired test | one vote per task |
+|---|---|---|---|---|
+| `search-svc`, 14 tasks | 0/14 | **32/42 (76%)** | p < 0.001 | p = 0.001 |
+| `auth-svc`, 8 tasks | 0/8 | **15/24 (62.5%)** | p < 0.001 | p = 0.062 |
+
+The direction repeats on a repo the model never saw: zero recoveries without the
+adapter, most with it, and no episode got worse. The per-task test on 8 tasks lands at
+0.062, which is short of significance. That is the honest state of it: the effect is
+consistent, and the evidence is stronger on the larger held-out set.
+
+## 12. The decision that is left
+
 Nothing else can be proven on the laptop. The gate needs a GPU, and a GPU costs money:
 
 | Option | Cost | What it proves |
