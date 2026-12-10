@@ -82,7 +82,7 @@ same held-out set.
 | Data generation | **done** (`make_data.py`): 166 rows from 23 tasks over 4 repos, repo-disjoint split, every row replay-checked |
 | SFT run | **done on Halo** (four H200 runs, see NOTES section 11) |
 | Eval harness on a real model | **usable now**: `agentenv/model_policy.py` (model-backed policy, tested on CPU with a fake client) and `eval_model.py` (base vs post-trained on the held-out repo). Needs a served endpoint to produce real numbers |
-| Measured result | **success 50% -> 83% on 6 held-out tasks** after SFT (run 4, see NOTES section 11). Recovery is not established: 1/2 with a fault vs base 1/1 |
+| Measured result | **Recovery eval with faults forced on every episode, 3 seeds, 18 paired episodes: base 0/18, post-trained 9/18 (50%)**, McNemar p = 0.004. Conservative per-task test (6 tasks): 3/6 vs 0/6, p = 0.25, underpowered. See NOTES 11b and `results/` |
 
 The model trains in Halo and the adapter improved held-out success in the last run.
 The recovery claim, the part this project is about, is still unproven.

@@ -1,0 +1,9 @@
+{
+ "_note": "Paired outcomes, one entry per (seed, held-out task). Base is deterministic, so its six outcomes repeat across seeds. Faults were forced on every episode (write_file #1 permission_denied, run_tests #1 timeout). Tuned arm: three adapters, one per seeded shuffle of the training split.",
+ "base": [false, false, false, false, false, false,
+          false, false, false, false, false, false,
+          false, false, false, false, false, false],
+ "tuned": [false, true, true, true, true, false,
+           false, true, false, true, true, false,
+           false, true, false, true, false, false]
+}

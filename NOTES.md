@@ -237,6 +237,44 @@ What the four runs say:
 What would make it one: more held-out tasks, several seeds, and faults forced on every
 episode so recovery has more than one or two samples.
 
+### 11b. The proper recovery evaluation (9 Dec)
+
+Done exactly that: a fault is forced on **every** episode (`write_file` call 1 refused,
+`run_tests` call 1 times out), and three adapters are trained from three seeded shuffles
+of the training split (`make_seeded_data.py`). Six held-out tasks x 3 seeds = 18 paired
+episodes per arm, same weights, prompts and greedy decoding, adapter toggled with
+`disable_adapter()`. Raw outcomes: `results/paired.json`, `results/paired_by_task.json`.
+
+| arm | success / recovery | per seed |
+|---|---|---|
+| base | **0 / 18 (0%)** | - |
+| post-trained | **9 / 18 (50%)** | 4/6, 3/6, 2/6 |
+
+Paired test (`stats.py`, `python3 stats.py results/paired.json`):
+
+```
+base  0/18 = 0.0%
+tuned 9/18 = 50.0%
+discordant: base-only 0, tuned-only 9
+difference +50.0%  bootstrap 95% CI [+27.8%, +72.2%]
+McNemar exact two-sided p = 0.004  significant at 0.05
+```
+
+Because the same six tasks repeat across three seeds, that test is anti-conservative.
+One vote per task (majority of the three seeds) is the conservative version:
+
+```
+base  0/6 = 0.0%   tuned 3/6 = 50.0%
+difference +50.0%  bootstrap 95% CI [+16.7%, +83.3%]
+McNemar exact two-sided p = 0.250  NOT significant at 0.05
+```
+
+The honest reading: **every faulted episode failed on the base model, and the adapter
+recovered half of them.** The direction is consistent (no episode got worse), the
+18-pair test is significant, and the per-task test is underpowered at six tasks, so it
+is not. More held-out repos is what would settle it, and that is a matter of writing
+more tasks, not more GPU.
+
 ## 12. The decision that is left
 
 Nothing else can be proven on the laptop. The gate needs a GPU, and a GPU costs money:

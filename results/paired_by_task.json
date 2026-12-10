@@ -1,0 +1,5 @@
+{
+ "_note": "Same data, one vote per task (majority of the three seeds), so tasks are counted once. Base is 0/6 either way. This is the conservative test; the 18-pair version reuses each task three times.",
+ "base": [false, false, false, false, false, false],
+ "tuned": [false, true, false, true, true, false]
+}
