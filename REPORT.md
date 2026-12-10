@@ -197,6 +197,11 @@ We record this because it is the useful part for anyone who repeats the work.
 *Since these runs we added three multi-bug tasks and a planner, so the dataset is now
 359 rows over 42 tasks. The numbers above were measured on the 302-row, 39-task dataset.*
 
+A real-repository check was also run and was **null**: on tasks cut from a real project's
+history (a commit's test kept, its source reverted), the base model and the adapter each
+solved 0 of 2. Only 2 of 12 candidate commits qualified, so it has little power, but we
+report it rather than leave it out.
+
 ## 10. Reproduce
 
 ```bash
