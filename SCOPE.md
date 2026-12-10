@@ -84,8 +84,9 @@ same held-out set.
 | Eval harness on a real model | **usable now**: `agentenv/model_policy.py` (model-backed policy, tested on CPU with a fake client) and `eval_model.py` (base vs post-trained on the held-out repo). Needs a served endpoint to produce real numbers |
 | Measured result | **Recovery eval with faults forced on every episode, 3 seeds, 18 paired episodes: base 0/18, post-trained 9/18 (50%)**, McNemar p = 0.004. Conservative per-task test (6 tasks): 3/6 vs 0/6, p = 0.25, underpowered. See NOTES 11b and `results/` |
 
-The model trains in Halo and the adapter improved held-out success in the last run.
-The recovery claim, the part this project is about, is still unproven.
+The model trains in Halo and recovers from forced tool faults at 50%, against 0% for the
+base model. The 18-pair test is significant, but the per-task test is underpowered at six
+held-out tasks, so the recovery claim is supported, not settled.
 
 ## Non-goals
 
