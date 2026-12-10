@@ -27,9 +27,11 @@ lora_target_modules:
 
 per_device_train_batch_size: 1
 gradient_accumulation_steps: 4
-# Halo defaults to completion-only labels and needs assistant_message_template for
-# them; it has no family row for Muse Glimmer.
-train_on_completions_only: false
+# Completion-only labels, so the loss lands on the assistant's actions and not on the
+# echoed tool observations. The marker is what Muse Glimmer's chat template renders
+# before an assistant turn: '<|start|>assistant to=user<|message|>'.
+train_on_completions_only: true
+assistant_message_template: "<|start|>assistant"
 max_steps: 40
 learning_rate: 5.0e-05
 lr_scheduler_type: constant

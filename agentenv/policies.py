@@ -87,6 +87,37 @@ class RecovererPolicy:
         return self.last
 
 
+class VerifyingPolicy(RecovererPolicy):
+    """Fixes, then runs the tests, and only finishes once they pass.
+
+    This is the behaviour the eval actually rewards, and the one a short-episode
+    dataset fails to teach: the model must keep going until the result is verified.
+    """
+
+    name = "verifying"
+
+    def __init__(self, task: Task, inspect: tuple[str, dict] | None = None) -> None:
+        super().__init__(task, inspect=inspect)
+        self.verified = False
+        self.rewrite = False
+
+    def next_action(self, history: list[dict], task: Task) -> dict[str, Any]:
+        if history:
+            last = history[-1]
+            if last["action"]["tool"] == "run_tests" and last.get("ok") and not last.get("fault"):
+                return {"finish": True}
+            if last["action"]["tool"] == "run_tests" and not last.get("ok") and not last.get("fault"):
+                # tests still fail: put the gold back and try once more
+                self.queue = list(task.gold.items())
+                self.rewrite = True
+        if not self.queue and not self.verified:
+            self.verified = True
+            action = {"tool": "run_tests", "args": {}}
+            self.last = action
+            return action
+        return super().next_action(history, task)
+
+
 class ScriptedPolicy:
     """Replays a fixed list of actions, then finishes. For tests and demos."""
 

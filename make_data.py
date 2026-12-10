@@ -15,6 +15,7 @@ import sys
 
 from agentenv import RecovererPolicy, OraclePolicy, run_episode
 from agentenv.data import replay, row_hash, to_row, write_jsonl
+from agentenv.policies import VerifyingPolicy
 from agentenv.task_library import ALL_TASKS
 
 VARIANTS = {
@@ -30,6 +31,9 @@ VARIANTS = {
     "search-first": lambda t: RecovererPolicy(
         t, inspect=("read_file", {"path": next(iter(t.gold))}),
         prelude=({"tool": "search", "args": {"pattern": "def "}},)),
+    # runs the tests after the fix and only stops once they pass: the behaviour the
+    # eval rewards, which short episodes do not teach
+    "verify": lambda t: VerifyingPolicy(t, inspect=("list_dir", {"path": "."})),
 }
 
 
