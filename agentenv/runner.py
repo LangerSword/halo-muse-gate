@@ -41,7 +41,7 @@ class EpisodeResult:
 
 
 def run_episode(task: Task, policy, max_turns: int = 8) -> EpisodeResult:
-    ws = Workspace(task.files)
+    ws = Workspace(task.files, task.links)
     box = ToolBox(ws, task.test_cmd, FaultSchedule(task.faults))
     steps: list[Step] = []
     repeats = 0

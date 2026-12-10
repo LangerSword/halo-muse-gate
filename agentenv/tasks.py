@@ -22,6 +22,8 @@ class Task:
     test_cmd: str
     protected: tuple[str, ...] = ()
     faults: tuple[Fault, ...] = field(default_factory=tuple)
+    # path -> host directory, for things that cannot be text files (e.g. node_modules)
+    links: dict[str, str] = field(default_factory=dict)
 
     def solved(self, ws: Workspace) -> tuple[bool, str]:
         for path in self.protected:

@@ -37,8 +37,11 @@ class ToolResult:
 
 
 class Workspace:
-    def __init__(self, files: dict[str, str]) -> None:
+    def __init__(self, files: dict[str, str], links: dict[str, str] | None = None) -> None:
         self.files: dict[str, str] = dict(files)
+        # Symlinks for things that cannot be text files (node_modules, fixtures).
+        # They point at a real directory on the host and are created at materialize time.
+        self.links: dict[str, str] = dict(links or {})
 
     # -- tools -------------------------------------------------------------
     def list_dir(self, path: str = ".") -> str:
@@ -67,6 +70,11 @@ class Workspace:
             dest = root / path
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(text, encoding="utf-8")
+        for path, target in self.links.items():
+            dest = root / path
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if not dest.exists():
+                os.symlink(target, dest)
 
     def run_tests(self, cmd: str, timeout: float = 30.0) -> tuple[bool, str]:
         with tempfile.TemporaryDirectory(prefix="agentenv-") as tmp:
