@@ -46,6 +46,7 @@ if [ "${BASE_ONLY:-0}" = 1 ]; then
   exit 0
 fi
 
+SKIP_BASE=0
 for SEED in $SEEDS; do
   say "seed $SEED: training 60 steps on train.seed$SEED.jsonl"
   sed -i "s|train\(\.seed[0-9]*\)\?\.jsonl|train.seed$SEED.jsonl|" "$CFG"
@@ -59,8 +60,11 @@ for SEED in $SEEDS; do
                done; } | sort | tail -1)
   [ -n "$ADAPTER" ] || { say "seed $SEED: no adapter saved"; exit 1; }
   say "seed $SEED: adapter $ADAPTER; evaluating with a fault forced on every episode"
-  ADAPTER="$ADAPTER" SEED="$SEED" MODEL="$MODEL" python "$HERE/jobs/run_eval.py" 2>&1 \
+  SKIP_BASE="$SKIP_BASE" ADAPTER="$ADAPTER" SEED="$SEED" MODEL="$MODEL" python "$HERE/jobs/run_eval.py" 2>&1 \
     | grep -vE 'Warning|warn' | tail -40
+  SKIP_BASE=1     # only the first seed evaluates the base arm
 done
 
-say "all seeds done"
+# Everything, in one place at the end, so log truncation cannot hide it.
+say "all seeds done; FINAL_RESULTS"
+cat "${SCRATCH}/eval-results.jsonl" 2>/dev/null || say "no results file"

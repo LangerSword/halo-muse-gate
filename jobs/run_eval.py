@@ -63,8 +63,11 @@ def arm(name: str, tasks, model, tok) -> None:
                      "faulted": r.faulted, "recovered": r.recovered, "turns": r.turns})
         print("RESULT " + json.dumps(rows[-1]), flush=True)
     # `hf jobs logs` truncates long logs from the top, so the per-episode lines can be
-    # lost. One compact line at the end always survives.
+    # lost. One compact line at the end always survives, and the file is printed again
+    # at the very end of the job.
     print("SUMMARY " + json.dumps(rows), flush=True)
+    with open(os.environ.get("RESULT_FILE", "/scratch/eval-results.jsonl"), "a") as fh:
+        fh.write(json.dumps({"seed": SEED, "arm": name, "rows": rows}) + "\n")
 
 
 def main() -> int:
@@ -78,8 +81,10 @@ def main() -> int:
     print(f"seed {SEED}: {len(tasks)} held-out tasks from {TEST_REPOS}, faults forced on each: "
           f"{[t.id for t in tasks]}", flush=True)
 
-    print("arm: base (no adapter)", flush=True)
-    arm("base", tasks, model, tok)
+    # The base arm is deterministic, so it runs once per job, not once per seed.
+    if os.environ.get("SKIP_BASE") != "1":
+        print("arm: base (no adapter)", flush=True)
+        arm("base", tasks, model, tok)
 
     if not ADAPTER:
         return 0
