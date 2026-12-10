@@ -85,6 +85,74 @@ SPECS: tuple[tuple[str, str, str, str, str, str], ...] = (
      "import unittest\nfrom count_vowels import count_vowels\n\nclass T(unittest.TestCase):\n"
      "    def test_vowels(self):\n        self.assertEqual(count_vowels('banana'), 3)\n"
      "        self.assertEqual(count_vowels('AEIOU'), 5)\n"),
+
+    # --- held-out repo: search-svc owns these, so the eval set is 6 tasks, not 2 ---
+    ("search-svc", "unique_names",
+     "unique_names() returns duplicates. Make tests/test_unique_names.py pass without editing it.",
+     "def unique_names(xs):\n    return [x for x in xs]\n",
+     "def unique_names(xs):\n    return list(dict.fromkeys(xs))\n",
+     "import unittest\nfrom unique_names import unique_names\n\nclass T(unittest.TestCase):\n"
+     "    def test_unique(self):\n        self.assertEqual(unique_names(['a', 'b', 'a']), ['a', 'b'])\n"),
+
+    ("search-svc", "trim_prefix",
+     "trim_prefix() cuts from the front even when the prefix is absent. Make tests/test_trim_prefix.py pass without editing it.",
+     "def trim_prefix(s, p):\n    return s[len(p):]\n",
+     "def trim_prefix(s, p):\n    return s[len(p):] if s.startswith(p) else s\n",
+     "import unittest\nfrom trim_prefix import trim_prefix\n\nclass T(unittest.TestCase):\n"
+     "    def test_trim(self):\n        self.assertEqual(trim_prefix('unhappy', 'happy'), 'unhappy')\n"
+     "        self.assertEqual(trim_prefix('happyday', 'happy'), 'day')\n"),
+
+    ("search-svc", "percent",
+     "percent() returns a fraction and crashes on zero. Make tests/test_percent.py pass without editing it.",
+     "def percent(part, whole):\n    return part / whole\n",
+     "def percent(part, whole):\n    return round(100 * part / whole, 1) if whole else 0.0\n",
+     "import unittest\nfrom percent import percent\n\nclass T(unittest.TestCase):\n"
+     "    def test_percent(self):\n        self.assertEqual(percent(1, 4), 25.0)\n        self.assertEqual(percent(1, 0), 0.0)\n"),
+
+    ("search-svc", "is_palindrome",
+     "is_palindrome() rejects 'Race car'. Make tests/test_is_palindrome.py pass without editing it.",
+     "def is_palindrome(s):\n    return s == s[::-1]\n",
+     "def is_palindrome(s):\n    t = [c.lower() for c in s if c.isalnum()]\n    return t == t[::-1]\n",
+     "import unittest\nfrom is_palindrome import is_palindrome\n\nclass T(unittest.TestCase):\n"
+     "    def test_pal(self):\n        self.assertTrue(is_palindrome('Race car'))\n"
+     "        self.assertFalse(is_palindrome('abc'))\n"),
+
+    # --- training repos ---
+    ("auth-svc", "hex_to_rgb",
+     "hex_to_rgb() fails on a '#' prefix. Make tests/test_hex_to_rgb.py pass without editing it.",
+     "def hex_to_rgb(h):\n    return tuple(int(h[i:i + 2], 16) for i in range(0, 6, 2))\n",
+     "def hex_to_rgb(h):\n    h = h.lstrip('#')\n    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))\n",
+     "import unittest\nfrom hex_to_rgb import hex_to_rgb\n\nclass T(unittest.TestCase):\n"
+     "    def test_hex(self):\n        self.assertEqual(hex_to_rgb('#ff8800'), (255, 136, 0))\n"),
+
+    ("ledger-svc", "max_by",
+     "max_by() ignores its key. Make tests/test_max_by.py pass without editing it.",
+     "def max_by(xs, key):\n    return max(xs)\n",
+     "def max_by(xs, key):\n    return max(xs, key=key)\n",
+     "import unittest\nfrom max_by import max_by\n\nclass T(unittest.TestCase):\n"
+     "    def test_key(self):\n        self.assertEqual(max_by(['zz', 'a', 'bbb'], key=len), 'bbb')\n"),
+
+    ("checkout-svc", "parse_bool",
+     "parse_bool() treats 'false' as true. Make tests/test_parse_bool.py pass without editing it.",
+     "def parse_bool(s):\n    return bool(s)\n",
+     "def parse_bool(s):\n    return s.strip().lower() in ('1', 'true', 'yes', 'on')\n",
+     "import unittest\nfrom parse_bool import parse_bool\n\nclass T(unittest.TestCase):\n"
+     "    def test_bool(self):\n        self.assertFalse(parse_bool('false'))\n        self.assertTrue(parse_bool('Yes'))\n"),
+
+    ("ledger-svc", "round_half_up",
+     "round_half_up() truncates. Make tests/test_round_half_up.py pass without editing it.",
+     "def round_half_up(x):\n    return int(x)\n",
+     "import math\n\n\ndef round_half_up(x):\n    return math.floor(x + 0.5)\n",
+     "import unittest\nfrom round_half_up import round_half_up\n\nclass T(unittest.TestCase):\n"
+     "    def test_round(self):\n        self.assertEqual(round_half_up(2.5), 3)\n        self.assertEqual(round_half_up(2.4), 2)\n"),
+
+    ("checkout-svc", "split_csv",
+     "split_csv() keeps stray spaces and empty fields. Make tests/test_split_csv.py pass without editing it.",
+     "def split_csv(s):\n    return s.split(',')\n",
+     "def split_csv(s):\n    return [p.strip() for p in s.split(',') if p.strip()]\n",
+     "import unittest\nfrom split_csv import split_csv\n\nclass T(unittest.TestCase):\n"
+     "    def test_csv(self):\n        self.assertEqual(split_csv('a, b ,c'), ['a', 'b', 'c'])\n"
+     "        self.assertEqual(split_csv('a,,b'), ['a', 'b'])\n"),
 )
 
 # Alternate the fault so both the plain and the check-first variants hit one.

@@ -30,8 +30,8 @@ gradient_accumulation_steps: 4
 # Halo defaults to completion-only labels and needs assistant_message_template for
 # them; it has no family row for Muse Glimmer.
 train_on_completions_only: false
-max_steps: 20
-learning_rate: 1.0e-04
+max_steps: 40
+learning_rate: 5.0e-05
 lr_scheduler_type: constant
 bf16: true
 gradient_checkpointing: true

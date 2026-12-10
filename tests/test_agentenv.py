@@ -87,7 +87,8 @@ class ToolBoxTest(unittest.TestCase):
 
 class TaskTest(unittest.TestCase):
     def test_initial_state_is_unsolved_and_gold_solves(self):
-        for task in TASKS:
+        from agentenv.task_library import ALL_TASKS
+        for task in ALL_TASKS:
             ws = Workspace(task.files)
             ok, _ = task.solved(ws)
             self.assertFalse(ok, task.id)
