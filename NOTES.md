@@ -321,6 +321,29 @@ adapter, most with it, and no episode got worse. The per-task test on 8 tasks la
 0.062, which is short of significance. That is the honest state of it: the effect is
 consistent, and the evidence is stronger on the larger held-out set.
 
+### 11e. Real-repo evaluation (10 Dec): no gain, honestly null
+
+The same adapter, evaluated on tasks cut from gitone's real history (a commit that changed
+both tests and source, with the source reverted and the real vitest test kept). Job
+`6b1b2b63`, H200, Node 22 installed in the Halo image, `npm ci`, one adapter trained, and
+faults forced on every episode.
+
+Only **2 of 12 candidate commits** survived verification (the reverted source must fail
+the real test, and the gold fix must pass it). On those two:
+
+| arm | solved |
+|---|---|
+| base | 0 / 2 |
+| post-trained | 0 / 2 |
+
+That is a null result. It says the adapter trained on our small synthetic tasks does not
+transfer to real multi-file repairs, and it says nothing about the synthetic result, which
+stands on its own held-out set. With two tasks it also has no power to show a small effect.
+The infrastructure is proven though: real repo, real dependency tree, real runner, real
+tasks, all inside one job.
+
+
+
 ## 12. The decision that is left
 
 Nothing else can be proven on the laptop. The gate needs a GPU, and a GPU costs money:
