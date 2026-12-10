@@ -128,11 +128,11 @@ class DiagnosePolicy(RecovererPolicy):
 
     name = "diagnose"
 
-    def __init__(self, task: Task) -> None:
+    def __init__(self, task: Task, first: dict | None = None) -> None:
         super().__init__(task)
         path = next(iter(task.gold))
         self.script: list[dict] = [
-            {"tool": "read_file", "args": {"path": f"tests/test_{path.removesuffix('.py')}.py"}},
+            first or {"tool": "read_file", "args": {"path": f"tests/test_{path.removesuffix('.py')}.py"}},
             {"tool": "write_file", "args": {"path": path, "content": task.files[path]}},  # no-op attempt
             {"tool": "run_tests", "args": {}},
             {"tool": "read_file", "args": {"path": path}},

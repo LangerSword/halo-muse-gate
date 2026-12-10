@@ -34,8 +34,11 @@ VARIANTS = {
     # runs the tests after the fix and only stops once they pass: the behaviour the
     # eval rewards, which short episodes do not teach
     "verify": lambda t: VerifyingPolicy(t, inspect=("list_dir", {"path": "."})),
-    # fail first, read the error, then fix and verify: what recovery actually looks like
+    # fail first, read the error, then fix and verify: what recovery actually looks like.
+    # Three openers so this behaviour is a real share of the data, not one row in seven.
     "diagnose": lambda t: DiagnosePolicy(t),
+    "diagnose-list": lambda t: DiagnosePolicy(t, first={"tool": "list_dir", "args": {"path": "."}}),
+    "diagnose-search": lambda t: DiagnosePolicy(t, first={"tool": "search", "args": {"pattern": "def "}}),
 }
 
 

@@ -32,7 +32,7 @@ gradient_accumulation_steps: 4
 # before an assistant turn: '<|start|>assistant to=user<|message|>'.
 train_on_completions_only: true
 assistant_message_template: "<|start|>assistant"
-max_steps: 40
+max_steps: 60
 learning_rate: 5.0e-05
 lr_scheduler_type: constant
 bf16: true
