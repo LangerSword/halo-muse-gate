@@ -153,6 +153,135 @@ SPECS: tuple[tuple[str, str, str, str, str, str], ...] = (
      "import unittest\nfrom split_csv import split_csv\n\nclass T(unittest.TestCase):\n"
      "    def test_csv(self):\n        self.assertEqual(split_csv('a, b ,c'), ['a', 'b', 'c'])\n"
      "        self.assertEqual(split_csv('a,,b'), ['a', 'b'])\n"),
+
+    # --- held-out repo grows: the eval is only as good as its task count ---
+    ("search-svc", "last_word",
+     "last_word() returns the first word. Make tests/test_last_word.py pass without editing it.",
+     "def last_word(s):\n    return s.split()[0]\n",
+     "def last_word(s):\n    return s.split()[-1]\n",
+     "import unittest\nfrom last_word import last_word\n\nclass T(unittest.TestCase):\n"
+     "    def test_last(self):\n        self.assertEqual(last_word('a b c'), 'c')\n"),
+
+    ("search-svc", "truncate",
+     "truncate() drops one character too many. Make tests/test_truncate.py pass without editing it.",
+     "def truncate(s, n):\n    return s[:n - 1]\n",
+     "def truncate(s, n):\n    return s[:n]\n",
+     "import unittest\nfrom truncate import truncate\n\nclass T(unittest.TestCase):\n"
+     "    def test_truncate(self):\n        self.assertEqual(truncate('abcdef', 3), 'abc')\n"),
+
+    ("search-svc", "zip_dict",
+     "zip_dict() ignores the values. Make tests/test_zip_dict.py pass without editing it.",
+     "def zip_dict(keys, vals):\n    return dict(keys)\n",
+     "def zip_dict(keys, vals):\n    return dict(zip(keys, vals))\n",
+     "import unittest\nfrom zip_dict import zip_dict\n\nclass T(unittest.TestCase):\n"
+     "    def test_zip(self):\n        self.assertEqual(zip_dict(['a', 'b'], [1, 2]), {'a': 1, 'b': 2})\n"),
+
+    ("search-svc", "even_only",
+     "even_only() keeps the odd numbers. Make tests/test_even_only.py pass without editing it.",
+     "def even_only(xs):\n    return [x for x in xs if x % 2]\n",
+     "def even_only(xs):\n    return [x for x in xs if not x % 2]\n",
+     "import unittest\nfrom even_only import even_only\n\nclass T(unittest.TestCase):\n"
+     "    def test_even(self):\n        self.assertEqual(even_only([1, 2, 3, 4]), [2, 4])\n"),
+
+    ("search-svc", "capitalize_first",
+     "capitalize_first() capitalises every word. Make tests/test_capitalize_first.py pass without editing it.",
+     "def capitalize_first(s):\n    return s.title()\n",
+     "def capitalize_first(s):\n    return s[:1].upper() + s[1:]\n",
+     "import unittest\nfrom capitalize_first import capitalize_first\n\nclass T(unittest.TestCase):\n"
+     "    def test_first(self):\n        self.assertEqual(capitalize_first('hello world'), 'Hello world')\n"),
+
+    ("search-svc", "index_of",
+     "index_of() is off by one. Make tests/test_index_of.py pass without editing it.",
+     "def index_of(xs, x):\n    return xs.index(x) + 1\n",
+     "def index_of(xs, x):\n    return xs.index(x)\n",
+     "import unittest\nfrom index_of import index_of\n\nclass T(unittest.TestCase):\n"
+     "    def test_index(self):\n        self.assertEqual(index_of([5, 7], 7), 1)\n        self.assertEqual(index_of(['a'], 'a'), 0)\n"),
+
+    ("search-svc", "sum_even",
+     "sum_even() sums everything. Make tests/test_sum_even.py pass without editing it.",
+     "def sum_even(xs):\n    return sum(xs)\n",
+     "def sum_even(xs):\n    return sum(x for x in xs if x % 2 == 0)\n",
+     "import unittest\nfrom sum_even import sum_even\n\nclass T(unittest.TestCase):\n"
+     "    def test_sum(self):\n        self.assertEqual(sum_even([1, 2, 3, 4]), 6)\n"),
+
+    ("search-svc", "repeat_str",
+     "repeat_str() repeats one time too few. Make tests/test_repeat_str.py pass without editing it.",
+     "def repeat_str(s, n):\n    return s * (n - 1)\n",
+     "def repeat_str(s, n):\n    return s * n\n",
+     "import unittest\nfrom repeat_str import repeat_str\n\nclass T(unittest.TestCase):\n"
+     "    def test_repeat(self):\n        self.assertEqual(repeat_str('ab', 3), 'ababab')\n        self.assertEqual(repeat_str('x', 0), '')\n"),
+
+    # --- training repos ---
+    ("auth-svc", "tokenize",
+     "tokenize() splits on the wrong separator and keeps spaces. Make tests/test_tokenize.py pass without editing it.",
+     "def tokenize(h):\n    return h.split(';')\n",
+     "def tokenize(h):\n    return [p.strip() for p in h.split(',')]\n",
+     "import unittest\nfrom tokenize import tokenize\n\nclass T(unittest.TestCase):\n"
+     "    def test_tokens(self):\n        self.assertEqual(tokenize('a, b'), ['a', 'b'])\n"),
+
+    ("auth-svc", "is_strong",
+     "is_strong() accepts a password with no digit. Make tests/test_is_strong.py pass without editing it.",
+     "def is_strong(pw):\n    return len(pw) >= 8\n",
+     "def is_strong(pw):\n    return len(pw) >= 8 and any(c.isdigit() for c in pw)\n",
+     "import unittest\nfrom is_strong import is_strong\n\nclass T(unittest.TestCase):\n"
+     "    def test_strong(self):\n        self.assertFalse(is_strong('abcdefgh'))\n        self.assertTrue(is_strong('abcdefg1'))\n"),
+
+    ("auth-svc", "mask_key",
+     "mask_key() returns the secret unchanged. Make tests/test_mask_key.py pass without editing it.",
+     "def mask_key(k):\n    return k\n",
+     "def mask_key(k):\n    if len(k) <= 8:\n        return '*' * len(k)\n    return k[:4] + '*' * (len(k) - 8) + k[-4:]\n",
+     "import unittest\nfrom mask_key import mask_key\n\nclass T(unittest.TestCase):\n"
+     "    def test_mask(self):\n        self.assertEqual(mask_key('sk-1234567890'), 'sk-1*****7890')\n"
+     "        self.assertEqual(mask_key('short'), '*****')\n"),
+
+    ("ledger-svc", "running_total",
+     "running_total() returns one number instead of the running list. Make tests/test_running_total.py pass without editing it.",
+     "def running_total(xs):\n    t = 0\n    for x in xs:\n        t += x\n    return t\n",
+     "def running_total(xs):\n    out, t = [], 0\n    for x in xs:\n        t += x\n        out.append(t)\n    return out\n",
+     "import unittest\nfrom running_total import running_total\n\nclass T(unittest.TestCase):\n"
+     "    def test_running(self):\n        self.assertEqual(running_total([1, 2, 3]), [1, 3, 6])\n"),
+
+    ("ledger-svc", "balance",
+     "balance() subtracts the wrong way round. Make tests/test_balance.py pass without editing it.",
+     "def balance(credits, debits):\n    return debits - credits\n",
+     "def balance(credits, debits):\n    return credits - debits\n",
+     "import unittest\nfrom balance import balance\n\nclass T(unittest.TestCase):\n"
+     "    def test_balance(self):\n        self.assertEqual(balance(100, 30), 70)\n"),
+
+    ("ledger-svc", "top_n",
+     "top_n() returns the smallest values. Make tests/test_top_n.py pass without editing it.",
+     "def top_n(xs, n):\n    return sorted(xs)[:n]\n",
+     "def top_n(xs, n):\n    return sorted(xs, reverse=True)[:n]\n",
+     "import unittest\nfrom top_n import top_n\n\nclass T(unittest.TestCase):\n"
+     "    def test_top(self):\n        self.assertEqual(top_n([3, 9, 1], 2), [9, 3])\n"),
+
+    ("checkout-svc", "price_with_tax",
+     "price_with_tax() forgets the tax. Make tests/test_price_with_tax.py pass without editing it.",
+     "def price_with_tax(p, rate):\n    return p\n",
+     "def price_with_tax(p, rate):\n    return round(p * (1 + rate), 2)\n",
+     "import unittest\nfrom price_with_tax import price_with_tax\n\nclass T(unittest.TestCase):\n"
+     "    def test_tax(self):\n        self.assertEqual(price_with_tax(100, 0.18), 118.0)\n"),
+
+    ("checkout-svc", "cart_total",
+     "cart_total() ignores quantity. Make tests/test_cart_total.py pass without editing it.",
+     "def cart_total(items):\n    return sum(price for price, _ in items)\n",
+     "def cart_total(items):\n    return sum(price * qty for price, qty in items)\n",
+     "import unittest\nfrom cart_total import cart_total\n\nclass T(unittest.TestCase):\n"
+     "    def test_total(self):\n        self.assertEqual(cart_total([(10, 2), (5, 3)]), 35)\n"),
+
+    ("checkout-svc", "discount",
+     "discount() subtracts a percentage as if it were money. Make tests/test_discount.py pass without editing it.",
+     "def discount(total, pct):\n    return total - pct\n",
+     "def discount(total, pct):\n    return round(total * (1 - pct / 100), 2)\n",
+     "import unittest\nfrom discount import discount\n\nclass T(unittest.TestCase):\n"
+     "    def test_discount(self):\n        self.assertEqual(discount(200, 10), 180.0)\n"),
+
+    ("checkout-svc", "valid_zip",
+     "valid_zip() accepts letters. Make tests/test_valid_zip.py pass without editing it.",
+     "def valid_zip(z):\n    return len(z) == 5\n",
+     "def valid_zip(z):\n    return len(z) == 5 and z.isdigit()\n",
+     "import unittest\nfrom valid_zip import valid_zip\n\nclass T(unittest.TestCase):\n"
+     "    def test_zip(self):\n        self.assertTrue(valid_zip('12345'))\n        self.assertFalse(valid_zip('1234a'))\n"),
 )
 
 # Alternate the fault so both the plain and the check-first variants hit one.

@@ -107,6 +107,16 @@ class TaskTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("protected file modified", detail)
 
+    def test_grader_is_deterministic(self):
+        # The reason no judge is needed for a closed-form task: the same workspace
+        # always grades the same way, twice, with no model in the loop.
+        for task in (by_id("mean-1"), by_id("retry-1")):
+            ws = Workspace(task.files)
+            for path, text in task.gold.items():
+                ws.files[path] = text
+            first, second = task.solved(ws), task.solved(ws)
+            self.assertEqual(first, second)
+
     def test_split_is_repo_disjoint(self):
         s = split_repos()
         self.assertTrue(s["train"] and s["test"])
