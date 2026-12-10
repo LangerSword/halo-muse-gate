@@ -79,8 +79,8 @@ same held-out set.
 | Task definition (this file) | done |
 | Environment, fault injector, grader | **done and tested** (`agentenv/`, 19 tests pass) |
 | Episode runner and metrics | **done** (`demo.py` shows the measured separation) |
-| Data generation | **done** (`make_data.py`): 166 rows from 23 tasks over 4 repos, repo-disjoint split, every row replay-checked |
-| SFT run | **done on Halo** (four H200 runs, see NOTES section 11) |
+| Data generation | **done** (`make_data.py`): 302 rows from 39 tasks over 4 repos, repo-disjoint split, every row replay-checked |
+| SFT run | **done on Halo** (H200 runs, see NOTES section 11) |
 | Eval harness on a real model | **usable now**: `agentenv/model_policy.py` (model-backed policy, tested on CPU with a fake client) and `eval_model.py` (base vs post-trained on the held-out repo). Needs a served endpoint to produce real numbers |
 | Measured result | **Recovery eval, faults forced on every episode, 14 held-out tasks x 3 seeds: base 0/14, post-trained 32/42 (76%)**, McNemar p < 0.001 (42 pairs) and p = 0.001 on the conservative one-vote-per-task test (11/14 vs 0/14). See NOTES 11c and `results/` |
 
