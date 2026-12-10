@@ -275,7 +275,34 @@ recovered half of them.** The direction is consistent (no episode got worse), th
 is not. More held-out repos is what would settle it, and that is a matter of writing
 more tasks, not more GPU.
 
-## 12. The decision that is left
+### 11c. The evaluation with enough tasks (9 Dec)
+
+The task library grew to 39 tasks over 4 repos, so the held-out repo has **14 tasks**
+instead of 6. Same protocol: forced faults on every episode, three seeded adapters,
+base arm evaluated once because it is deterministic. Raw outcomes:
+`results/paired_v2.json` (42 pairs) and `results/paired_v2_by_task.json` (14 pairs).
+
+| arm | solved | per seed |
+|---|---|---|
+| base | **0 / 14** | - |
+| post-trained | **32 / 42 (76%)** | 11/14, 10/14, 11/14 |
+
+```
+# 42 pairs (each task counted once per seed)
+base  0/42 = 0.0%   tuned 32/42 = 76.2%
+difference +76.2%  bootstrap 95% CI [+61.9%, +88.1%]
+McNemar exact two-sided p = 0.000  significant at 0.05
+
+# 14 pairs (one vote per task, majority over seeds) - the conservative test
+base  0/14 = 0.0%   tuned 11/14 = 78.6%
+difference +78.6%  bootstrap 95% CI [+57.1%, +100.0%]
+McNemar exact two-sided p = 0.001  significant at 0.05
+```
+
+This is the result to submit: on 14 held-out tasks the base model recovers from a
+forced tool fault zero times, and the post-trained adapters recover in about three
+quarters of episodes, consistently across three seeds (10-11 of 14 each). The earlier
+six-task run was too small to decide this; it did not point the wrong way.
 
 Nothing else can be proven on the laptop. The gate needs a GPU, and a GPU costs money:
 

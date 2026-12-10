@@ -1,0 +1,35 @@
+{
+ "_note": "Job 6b1aa7ab86bd7fc235421a77, one vote per task (majority of 3 seeds).",
+ "base": [
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false
+ ],
+ "tuned": [
+  true,
+  true,
+  true,
+  false,
+  true,
+  true,
+  true,
+  true,
+  false,
+  true,
+  true,
+  true,
+  false,
+  true
+ ]
+}

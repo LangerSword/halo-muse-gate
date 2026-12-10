@@ -82,11 +82,11 @@ same held-out set.
 | Data generation | **done** (`make_data.py`): 166 rows from 23 tasks over 4 repos, repo-disjoint split, every row replay-checked |
 | SFT run | **done on Halo** (four H200 runs, see NOTES section 11) |
 | Eval harness on a real model | **usable now**: `agentenv/model_policy.py` (model-backed policy, tested on CPU with a fake client) and `eval_model.py` (base vs post-trained on the held-out repo). Needs a served endpoint to produce real numbers |
-| Measured result | **Recovery eval with faults forced on every episode, 3 seeds, 18 paired episodes: base 0/18, post-trained 9/18 (50%)**, McNemar p = 0.004. Conservative per-task test (6 tasks): 3/6 vs 0/6, p = 0.25, underpowered. See NOTES 11b and `results/` |
+| Measured result | **Recovery eval, faults forced on every episode, 14 held-out tasks x 3 seeds: base 0/14, post-trained 32/42 (76%)**, McNemar p < 0.001 (42 pairs) and p = 0.001 on the conservative one-vote-per-task test (11/14 vs 0/14). See NOTES 11c and `results/` |
 
-The model trains in Halo and recovers from forced tool faults at 50%, against 0% for the
-base model. The 18-pair test is significant, but the per-task test is underpowered at six
-held-out tasks, so the recovery claim is supported, not settled.
+The model trains in Halo and recovers from forced tool faults in 76% of episodes, against
+0% for the base model. Both the 42-pair test and the conservative per-task test are
+significant.
 
 ## Non-goals
 
