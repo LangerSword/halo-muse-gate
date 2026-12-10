@@ -56,11 +56,15 @@ class LocalClient:
 
 def arm(name: str, tasks, model, tok) -> None:
     client = LocalClient(model, tok)
+    rows = []
     for task in tasks:
         r = run_episode(task, ModelPolicy(client, task), max_turns=MAX_TURNS)
-        print("RESULT " + json.dumps({"seed": SEED, "arm": name, "task": task.id,
-                                      "success": r.success, "faulted": r.faulted,
-                                      "recovered": r.recovered, "turns": r.turns}), flush=True)
+        rows.append({"seed": SEED, "arm": name, "task": task.id, "success": r.success,
+                     "faulted": r.faulted, "recovered": r.recovered, "turns": r.turns})
+        print("RESULT " + json.dumps(rows[-1]), flush=True)
+    # `hf jobs logs` truncates long logs from the top, so the per-episode lines can be
+    # lost. One compact line at the end always survives.
+    print("SUMMARY " + json.dumps(rows), flush=True)
 
 
 def main() -> int:
