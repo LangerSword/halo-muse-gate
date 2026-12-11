@@ -44,7 +44,7 @@ def eval_shingles() -> set[str]:
     return bad
 
 
-def apigen_rows(path: Path):
+def apigen_rows(path: Path, drop_text: bool = False):
     """ShareGPT-style turns: human, gpt, function_call, observation."""
     for conv in json.load(open(path, encoding="utf-8")):
         msgs = [{"role": "system", "content": PROTOCOL}]
@@ -56,6 +56,8 @@ def apigen_rows(path: Path):
             if who == "human":
                 msgs.append({"role": "user", "content": val})
             elif who == "gpt":
+                if drop_text:
+                    continue        # prose commentary between calls; keep the skeleton
                 msgs.append({"role": "assistant", "content": val})
             elif who == "function_call":
                 try:
@@ -75,7 +77,7 @@ def apigen_rows(path: Path):
             yield msgs
 
 
-def clean_for_halo(msgs: list[dict]) -> list[dict] | None:
+def clean_for_halo(msgs: list[dict], strict: bool = False) -> list[dict] | None:
     """Role-alternation that Halo's chat template accepts: system, then user/assistant."""
     out = [msgs[0]]
     for m in msgs[1:]:
@@ -83,8 +85,24 @@ def clean_for_halo(msgs: list[dict]) -> list[dict] | None:
             out[-1] = {"role": "user", "content": out[-1]["content"] + "\n" + m["content"]}
         else:
             out.append(m)
+    if strict:
+        # End on an assistant turn: many APIGen conversations finish on an observation,
+        # which is not a training target.
+        while len(out) > 1 and out[-1]["role"] == "user":
+            out.pop()
     if out[-1]["role"] != "assistant":
         return None
+    if strict:
+        # Keep only rows whose assistant turns are one JSON tool call, like our protocol.
+        for m in out:
+            if m["role"] != "assistant":
+                continue
+            try:
+                d = json.loads(m["content"])
+            except json.JSONDecodeError:
+                return None
+            if not isinstance(d, dict) or "tool" not in d:
+                return None
     if sum(len(m["content"]) for m in out) > MAX_CHARS:
         return None
     return out
@@ -95,6 +113,8 @@ def main() -> int:
     ap.add_argument("--src", default="apigen")
     ap.add_argument("--out", default="data/generated/external.jsonl")
     ap.add_argument("--limit", type=int, default=4000)
+    ap.add_argument("--strict", action="store_true",
+                    help="keep only rows whose assistant turns are one JSON tool call")
     args = ap.parse_args()
 
     if args.src == "apigen":
@@ -102,7 +122,7 @@ def main() -> int:
             "~/.cache/huggingface/hub/datasets--Salesforce--APIGen-MT-5k/snapshots/*/apigen-mt_5k.json"))
         if not hits:
             raise SystemExit("APIGen-MT not in the cache; run: hf download Salesforce/APIGen-MT-5k --repo-type dataset")
-        rows = apigen_rows(Path(hits[0]))
+        rows = apigen_rows(Path(hits[0]), drop_text=args.strict)
     else:
         raise SystemExit(f"unknown source {args.src}")
 
@@ -114,7 +134,7 @@ def main() -> int:
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as fh:
         for msgs in rows:
-            cleaned = clean_for_halo(msgs)
+            cleaned = clean_for_halo(msgs, strict=args.strict)
             if cleaned is None:
                 dropped_len += 1
                 continue

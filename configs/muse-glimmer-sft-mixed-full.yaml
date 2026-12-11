@@ -1,0 +1,49 @@
+# Mixed-data run, trained for a full epoch instead of 0.6 of one.
+# The previous mix (200 steps, 0.6 epochs, unfiltered APIGen) scored 7/28, below the
+# 12/28 from our rows alone. This run changes two things at once, deliberately:
+# external rows filtered to terse single JSON tool calls, and enough steps to learn them.
+
+model_name_or_path: meta-models/Muse-Glimmer-30B
+
+dataset:
+- ./gate/data/generated/mixed.jsonl
+conversation_field: prompt
+test_size: 0.05
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 4
+train_on_completions_only: true
+assistant_message_template: "<|start|>assistant"
+max_steps: 450
+learning_rate: 5.0e-05
+lr_scheduler_type: constant
+bf16: true
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+max_length: 2048
+packing: false
+
+output_dir: checkpoints/muse-recovery-mixed-full
+save_strategy: "steps"
+save_steps: 450
+save_total_limit: 1
+eval_strategy: "no"
+
+logging_steps: 25
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 0
