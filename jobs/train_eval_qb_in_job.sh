@@ -10,7 +10,7 @@ HALO_DIR="${HALO_DIR:-}"
 [ -d /workspace/halo/.git ] && [ -z "$HALO_DIR" ] && HALO_DIR=/workspace/halo
 HALO_DIR="${HALO_DIR:-$SCRATCH/halo}"
 MODEL="${MODEL:-meta-models/Muse-Glimmer-30B}"
-CONFIG=muse-glimmer-sft-recovery-long.yaml
+CONFIG="${CONFIG:-muse-glimmer-sft-recovery-long.yaml}"
 QB_NAMES="${QB_NAMES:-bucketsort find_in_sorted flatten gcd get_factors hanoi is_valid_parenthesization kheapsort knapsack kth lcs_length levenshtein lis longest_common_subsequence max_sublist_sum mergesort next_palindrome next_permutation pascal possible_change powerset quicksort rpn_eval shunting_yard sieve subsequences to_base wrap}"
 
 say() { printf '\n[long] %s\n' "$*"; }
@@ -39,7 +39,7 @@ say "training 200 steps"
 halo launch sft "$CFG" 2>&1 | tail -4
 
 ADAPTER=$( { for d in "$HALO_DIR" /workspace; do
-               find "$d/checkpoints/muse-recovery-long" -name adapter_config.json -printf '%h\n' 2>/dev/null || true
+               find "$d/checkpoints/$(awk '/^output_dir:/{print $2}' "$CFG")" -name adapter_config.json -printf '%h\n' 2>/dev/null || true
              done; } | sort | tail -1)
 [ -n "$ADAPTER" ] || { say "no adapter saved"; exit 1; }
 say "adapter: $ADAPTER"
