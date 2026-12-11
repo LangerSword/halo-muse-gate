@@ -20,8 +20,12 @@ Paired McNemar exact test: **p < 0.001** (42 pairs). Conservative one-vote-per-t
 11/14 vs 0/14, **p = 0.001**. Replicated with a second held-out repository at 62.5%
 (p < 0.001 on pairs, p = 0.062 per task).
 
-Honest limits: the tasks are small in-house repositories, the grader is a deterministic
-end-state check, and on tasks cut from a real repository the adapter showed **no gain**
+On **QuixBugs**, an external benchmark of classic buggy Python programs (8 of them,
+faults forced): base **0/8**, this adapter **4/8 (50%)**, bootstrap 95% CI
+[+12.5%, +87.5%], McNemar **p = 0.125**. A positive signal, not significant at 8 tasks.
+
+Honest limits: the in-house tasks are small repositories, the grader is a deterministic
+end-state check, and on tasks cut from one real repository the adapter showed **no gain**
 (0/2 vs 0/2). Read the full write-up before relying on it.
 
 ## Use

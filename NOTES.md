@@ -344,6 +344,31 @@ tasks, all inside one job.
 
 
 
+### 11f. External benchmark: QuixBugs (11 Dec)
+
+QuixBugs is a public benchmark of classic buggy Python programs, each with its own
+pytest testcase. We adapt 8 of them as tasks (buggy program as the initial state, the
+project's test as the grader, the project's correct program as the gold) and score base
+vs the published adapter with faults forced on every episode. Job `6b1b54fe`, H200,
+9 minutes.
+
+| arm | solved |
+|---|---|
+| base | **0 / 8** (the job's own SUMMARY) |
+| post-trained | **4 / 8 (50%)** |
+
+```
+8 pairs: base 0/8 -> tuned 4/8
+difference +50.0%   bootstrap 95% CI [+12.5%, +87.5%]
+McNemar exact two-sided p = 0.125   NOT significant at 0.05
+```
+
+The direction is positive on an external benchmark, with no episode made worse. With 8
+programs, the exact test is not significant, so this is a signal, not a claim. The raw
+outcomes are in `results/paired_quixbugs.json`; the base per-episode lines were partly
+truncated from the log, so the base entries come from its SUMMARY (0/8) rather than from
+a guess.
+
 ## 12. The decision that is left
 
 Nothing else can be proven on the laptop. The gate needs a GPU, and a GPU costs money:

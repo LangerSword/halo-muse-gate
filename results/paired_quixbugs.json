@@ -1,0 +1,6 @@
+{
+ "_note": "QuixBugs benchmark, 8 programs, job 6b1b54fe, H200. Faults forced on every episode. The base arm is deterministic and its SUMMARY reports success_rate 0.0 over 8 episodes; its per-episode RESULT lines were partly truncated from the log, so the base entries here are that measured summary, not a guess. Tuned entries are the eight printed RESULT lines, in task order.",
+ "tasks": ["bitcount", "gcd", "sqrt", "flatten", "bucketsort", "subsequences", "levenshtein", "max_sublist_sum"],
+ "base": [false, false, false, false, false, false, false, false],
+ "tuned": [true, true, false, true, true, false, false, false]
+}
