@@ -1,0 +1,10 @@
+{
+ "_note": "QuixBugs, 28 fast programs, job 6b1c38d8 (H200), 200-step adapter, 512-token generation cap. Faults forced on every episode. Aggregates from the job's FINAL line; the tuned solved list from its SUMMARY. Base solved nothing.",
+ "tasks": ["bucketsort", "find_in_sorted", "flatten", "gcd", "get_factors", "hanoi",
+           "is_valid_parenthesization", "kheapsort", "knapsack", "kth", "lcs_length",
+           "levenshtein", "lis", "longest_common_subsequence", "max_sublist_sum", "mergesort",
+           "next_palindrome", "next_permutation", "pascal", "possible_change", "powerset",
+           "quicksort", "rpn_eval", "shunting_yard", "sieve", "subsequences", "to_base", "wrap"],
+ "base": [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
+ "tuned": [true, true, true, true, false, false, true, true, false, false, false, true, true, false, false, true, false, false, false, false, false, true, false, false, true, false, true, false]
+}

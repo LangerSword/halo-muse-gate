@@ -402,6 +402,18 @@ Two other suspects were checked and cleared in the same pass: no training row ex
 (1132 adapter tensors). So the earlier 21% was partly the harness cutting the model
 off, and the base arm was hit by it too.
 
+**Then we trained longer** (job `6b1c38d8`, 200 steps instead of 60, about 3.6 epochs,
+train_loss 0.0375 instead of 0.068), and scored the same 28 programs:
+
+| adapter | solved on QuixBugs | McNemar | 95% CI |
+|---|---|---|---|
+| 60 steps | 10/28 (36%) | p = 0.002 | [+17.9%, +53.6%] |
+| 200 steps | **12/28 (43%)** | p < 0.001 | [+25.0%, +60.7%] |
+
+Base is 0/28 in both runs. So the longer run is better, but only by two programs: the
+curve is flattening, and most of the gain came from the data and the measurement fix,
+not from more steps. The published adapter is still the 60-step one.
+
 ## 12. The decision that is left
 
 Nothing else can be proven on the laptop. The gate needs a GPU, and a GPU costs money:
