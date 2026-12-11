@@ -21,7 +21,7 @@ say() { printf '\n[publish] %s\n' "$*"; }
 
 # Fail before training, not after: the upload needs the repo to exist and the token
 # to be able to write to it.
-hf_api_check=$(curl -sf -o /dev/null -w '%{http_code}' "https://huggingface.co/api/models/$ADAPTER_REPO" || true)
+hf_api_check=$(curl -sfL -o /dev/null -w '%{http_code}' "https://huggingface.co/api/models/$ADAPTER_REPO" || true)
 [ "$hf_api_check" = 200 ] \
   || { say "cannot reach $ADAPTER_REPO (HTTP ${hf_api_check:-none}). Create it first"
          say "(huggingface.co/new, Model, owner LangerSword). Stopping before training."; exit 2; }
