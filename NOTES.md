@@ -414,6 +414,23 @@ Base is 0/28 in both runs. So the longer run is better, but only by two programs
 curve is flattening, and most of the gain came from the data and the measurement fix,
 not from more steps. The published adapter is still the 60-step one.
 
+### 11g. Capacity is not the limit (11 Dec)
+
+The obvious next lever was adapter capacity, so we trained r=64 (4x), alpha 128, 300
+steps, on the same data (job `6b1c5d8f`). Training loss fell to 0.0281, lower than the
+r=16 run's 0.0375, and the benchmark went **down**:
+
+| adapter | train loss | QuixBugs |
+|---|---|---|
+| r=16, 200 steps | 0.0375 | 12/28 (43%) |
+| r=64, 300 steps | 0.0281 | 10/28 (36%) |
+
+That is overfitting: more capacity and more steps fit 234 training rows harder and
+generalise worse. Capacity and step count are therefore not the way to 80%, and further
+runs of that kind would waste money. The binding constraint is the data: 359 rows from
+42 small self-made tasks. A real jump needs many more diverse trajectories (or a
+training signal that rewards exploration, like GRPO), not a bigger adapter.
+
 ## 12. The decision that is left
 
 Nothing else can be proven on the laptop. The gate needs a GPU, and a GPU costs money:
