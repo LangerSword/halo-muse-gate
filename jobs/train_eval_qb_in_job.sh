@@ -27,6 +27,10 @@ mkdir -p "$HALO_DIR/gate"
 cp -r "$HERE/configs" "$HERE/data" "$HALO_DIR/gate/"
 CFG="$HALO_DIR/gate/configs/$CONFIG"
 sed -i "s|\./gate/data/|$HALO_DIR/gate/data/|" "$CFG"
+# MIXED=1 trains on the external rows plus ours (the held-out benchmark stays out).
+if [ "${MIXED:-0}" = 1 ]; then
+  sed -i "s|train\(\.seed[0-9]*\)\?\.jsonl|mixed.jsonl|" "$CFG"
+fi
 
 if [ ! -d "$SCRATCH/QuixBugs-master" ]; then
   say "fetching QuixBugs"
