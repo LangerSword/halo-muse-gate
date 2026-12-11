@@ -18,6 +18,7 @@ from agentenv.data import replay, row_hash, to_row, write_jsonl
 from agentenv.policies import DiagnosePolicy, VerifyingPolicy
 from agentenv.planner import PlannerPolicy
 from agentenv.task_library import EVERY_TASK
+from agentenv.task_library_extra import EXTRA_TASKS
 
 VARIANTS = {
     "oracle": lambda t: OraclePolicy(t),
@@ -54,7 +55,7 @@ def main() -> int:
     args = ap.parse_args()
 
     rows, seen, skipped = [], set(), []
-    for task in EVERY_TASK:
+    for task in EVERY_TASK + EXTRA_TASKS:
         for name, make in VARIANTS.items():
             # 20 turns: the multi-bug tasks need many run/read/fix cycles
             result = run_episode(task, make(task), max_turns=20)
