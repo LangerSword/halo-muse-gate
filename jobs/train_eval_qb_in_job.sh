@@ -39,8 +39,12 @@ say "training 200 steps"
 halo launch sft "$CFG" 2>&1 | tail -4
 
 ADAPTER=$( { for d in "$HALO_DIR" /workspace; do
-               find "$d/checkpoints/$(awk '/^output_dir:/{print $2}' "$CFG")" -name adapter_config.json -printf '%h\n' 2>/dev/null || true
+               find "$d/$(awk '/^output_dir:/{print $2}' "$CFG")" -name adapter_config.json -printf '%h\n' 2>/dev/null || true
              done; } | sort | tail -1)
+# Fallback: search the whole filesystem for this run's checkpoint name.
+[ -n "$ADAPTER" ] || {
+  ADAPTER=$(find / -path "*$(basename "$(awk '/^output_dir:/{print $2}' "$CFG")")*" -name adapter_config.json -printf '%h\n' 2>/dev/null | sort | tail -1 || true)
+}
 [ -n "$ADAPTER" ] || { say "no adapter saved"; exit 1; }
 say "adapter: $ADAPTER"
 
