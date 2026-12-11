@@ -25,7 +25,8 @@ sys.path.insert(0, "/work")
 from agentenv import Workspace, run_episode                              # noqa: E402
 from agentenv.faults import Fault                                         # noqa: E402
 from agentenv.model_policy import ModelPolicy                             # noqa: E402
-from agentenv.real_repo import task_from_history                          # noqa: E402
+from agentenv.real_repo import classify, task_from_history               # noqa: E402
+from agentenv.quixbugs import quixbugs_tasks                             # noqa: E402
 
 BASE = os.environ.get("MODEL", "meta-models/Muse-Glimmer-30B")
 ADAPTER = os.environ.get("ADAPTER", "")
@@ -64,6 +65,12 @@ def verify(task) -> bool:
 
 
 def build_tasks() -> list:
+    if os.environ.get("TASK_SOURCE") == "quixbugs":
+        root = Path(os.environ.get("QUIXBUGS", "/scratch/QuixBugs-master"))
+        names = os.environ.get("QB_NAMES", "").split() or None
+        tasks = list(quixbugs_tasks(root, names=names, python=sys.executable))
+        print(f"  {len(tasks)} QuixBugs tasks from {root}", flush=True)
+        return tasks[:WANT]
     tasks = []
     for commit in candidate_commits():
         try:
@@ -88,7 +95,6 @@ def build_tasks() -> list:
 
 def _tests(commit: str) -> set[str]:
     changed = [p for p in git("show", "--name-only", "--format=", commit).splitlines() if p]
-    from agentenv.real_repo import classify
     return set(classify(changed)[0])
 
 

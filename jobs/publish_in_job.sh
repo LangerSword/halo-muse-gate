@@ -46,5 +46,5 @@ say "adapter: $ADAPTER"
 
 cp "$HERE/model_card.md" "$ADAPTER/README.md"
 say "uploading to $ADAPTER_REPO"
-hf upload "$ADAPTER_REPO" "$ADAPTER" . --repo-type model --private=false 2>&1 | tail -3
+hf upload "$ADAPTER_REPO" "$ADAPTER" . --repo-type model 2>&1 | tail -3
 say "published: https://huggingface.co/$ADAPTER_REPO"
