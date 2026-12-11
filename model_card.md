@@ -21,8 +21,8 @@ Paired McNemar exact test: **p < 0.001** (42 pairs). Conservative one-vote-per-t
 (p < 0.001 on pairs, p = 0.062 per task).
 
 On **QuixBugs**, an external benchmark of classic buggy Python programs (28 of them,
-faults forced): base **0/28**, this adapter **6/28 (21%)**, bootstrap 95% CI
-[+7.1%, +35.7%], McNemar **p = 0.031**. Smaller than on an 8-program subset (50%), which
+faults forced): base **0/28**, this adapter **10/28 (36%)**, bootstrap 95% CI
+[+17.9%, +53.6%], McNemar **p = 0.002**. Smaller than on an 8-program subset (50%), which
 is what a less cherry-picked set looks like.
 
 Honest limits: the in-house tasks are small repositories, the grader is a deterministic

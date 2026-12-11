@@ -385,6 +385,23 @@ the 8-program number was optimistic. The base model recovers nothing on this ben
 and the adapter recovers some. `results/paired_quixbugs28.json` holds the inputs, and
 both aggregates come from the job's own final line, not from truncated per-episode logs.
 
+**Backtracked: the 128-token generation cap was a measurement bug.** A `write_file`
+action carrying a corrected program is easily longer than 128 tokens, and a cut reply is
+invalid JSON, which burns the policy's one repair and ends the episode. With the cap at
+512 (job `6b1c183d`), the same 28 programs give:
+
+```
+base  0/28 = 0.0%      tuned 10/28 = 35.7%
+difference +35.7%      bootstrap 95% CI [+17.9%, +53.6%]
+McNemar exact two-sided p = 0.002
+truncated replies: base 6, tuned 0
+```
+
+Two other suspects were checked and cleared in the same pass: no training row exceeds
+`max_length` (max 1158 of 2048), and all 7 LoRA targets bound on all 52 layers
+(1132 adapter tensors). So the earlier 21% was partly the harness cutting the model
+off, and the base arm was hit by it too.
+
 ## 12. The decision that is left
 
 Nothing else can be proven on the laptop. The gate needs a GPU, and a GPU costs money:
