@@ -34,7 +34,7 @@ GITONE = Path(os.environ.get("GITONE", "/scratch/gitone"))
 WANT = int(os.environ.get("N_TASKS", "4"))
 CANDIDATES = int(os.environ.get("N_CANDIDATES", "12"))
 MAX_TURNS = int(os.environ.get("MAX_TURNS", "8"))
-MAX_NEW = int(os.environ.get("MAX_NEW", "128"))
+MAX_NEW = int(os.environ.get("MAX_NEW", "512"))   # a write_file action can be long
 FORCED = (Fault("write_file", 1, "permission_denied"), Fault("run_tests", 1, "timeout"))
 EXTRA = ("vitest.config.ts", "tsconfig.json", "package.json")
 
@@ -102,6 +102,7 @@ class LocalClient:
     def __init__(self, model, tok) -> None:
         self.model, self.tok = model, tok
         self.device = next(model.parameters()).device
+        self.truncated = 0
 
     def __call__(self, messages: list[dict]) -> str:
         text = self.tok.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
@@ -109,13 +110,19 @@ class LocalClient:
         with torch.no_grad():
             out = self.model.generate(**ids, max_new_tokens=MAX_NEW, do_sample=False,
                                       pad_token_id=self.tok.pad_token_id or self.tok.eos_token_id)
-        return self.tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True)
+        new = out[0][ids["input_ids"].shape[1]:]
+        if new.shape[0] >= MAX_NEW:
+            # The reply hit the cap: the JSON is probably cut, which is a measurement
+            # problem, not a model problem. Count it so it cannot hide.
+            self.truncated += 1
+        return self.tok.decode(new, skip_special_tokens=True)
 
 
 def arm(name: str, tasks, model, tok) -> dict:
+    client = LocalClient(model, tok)
     rows = []
     for task in tasks:
-        r = run_episode(task, ModelPolicy(LocalClient(model, tok), task), max_turns=MAX_TURNS)
+        r = run_episode(task, ModelPolicy(client, task), max_turns=MAX_TURNS)
         rows.append({"arm": name, "task": task.id, "success": r.success,
                      "recovered": r.recovered, "turns": r.turns})
         print("RESULT " + json.dumps(rows[-1]), flush=True)
@@ -123,6 +130,7 @@ def arm(name: str, tasks, model, tok) -> dict:
     summary = {"arm": name, "episodes": len(rows),
                "success_rate": round(sum(r["success"] for r in rows) / n, 3),
                "recovery_rate": round(sum(r["recovered"] for r in rows) / n, 3),
+               "truncated_replies": client.truncated,
                "solved": sorted(r["task"] for r in rows if r["success"])}
     print("SUMMARY " + json.dumps(summary), flush=True)
     return summary
