@@ -453,6 +453,33 @@ the same mix trained longer (so the external rows are actually learned) or filte
 external rows to those whose assistant turns look like our protocol. Both are one more
 run each, and I would not spend more without deciding that first.
 
+### 11i. Filtered external data, a full epoch: still no gain (11 Dec)
+
+We did both fixes at once: external rows kept only when every assistant turn is one JSON
+tool call (1500 rows after filtering, 1734 rows total), trained 450 steps, which is 1.2
+epochs (job `6b1c74f5`). Training loss 0.0704.
+
+Every QuixBugs run so far, same 28 programs, base 0/28 throughout:
+
+| training data | adapter | steps | QuixBugs |
+|---|---|---|---|
+| ours | r16 | 6 (gate) | not scored |
+| ours | r16 | 60 | 10/28 |
+| ours | r16 | 200 | **12/28** |
+| ours | r64 | 300 | 10/28 |
+| ours + APIGen (raw) | r16 | 200 (0.6 ep) | 7/28 |
+| ours + APIGen (terse only) | r16 | 450 (1.2 ep) | 11/28 |
+
+The best result is still our own data at r16 and 200 steps. Neither more capacity, nor
+more steps, nor more external data beats it, and the mixed runs never match it even when
+they are trained for a full epoch. That points away from "we need more data of this kind"
+and towards the limits of a 30B model with a small LoRA on this task, or towards the eval
+protocol itself (greedy decoding, 8-10 turns, a JSON action per turn).
+
+Where that leaves the submission: the in-house recovery result (0 -> 76%, p < 0.001) and
+the external signal (0/28 -> 12/28, p < 0.001) are the claims to make, with the honest
+note that no data or capacity change we tried improved on the 200-step r16 adapter.
+
 ## 12. The decision that is left
 
 Nothing else can be proven on the laptop. The gate needs a GPU, and a GPU costs money:
