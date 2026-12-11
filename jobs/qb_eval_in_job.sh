@@ -14,8 +14,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRATCH="${SCRATCH:-/scratch}"
 MODEL="${MODEL:-meta-models/Muse-Glimmer-30B}"
 ADAPTER="${ADAPTER:-LangerSword/muse-glimmer-recovery-adapter}"
-QB_NAMES="${QB_NAMES:-bitcount gcd sqrt flatten bucketsort subsequences levenshtein max_sublist_sum}"
-N_TASKS="${N_TASKS:-8}"
+QB_NAMES="${QB_NAMES:-bucketsort find_in_sorted flatten gcd get_factors hanoi is_valid_parenthesization kheapsort knapsack kth lcs_length levenshtein lis longest_common_subsequence max_sublist_sum mergesort next_palindrome next_permutation pascal possible_change powerset quicksort rpn_eval shunting_yard sieve subsequences to_base wrap}"
+N_TASKS="${N_TASKS:-28}"
 
 say() { printf '\n[qb] %s\n' "$*"; }
 
