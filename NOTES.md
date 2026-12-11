@@ -431,6 +431,28 @@ runs of that kind would waste money. The binding constraint is the data: 359 row
 42 small self-made tasks. A real jump needs many more diverse trajectories (or a
 training signal that rewards exploration, like GRPO), not a bigger adapter.
 
+### 11h. More external data made it worse (11 Dec)
+
+Next lever: more diverse tool-use data. We converted 2000 multi-turn APIGen-MT traces into
+our conversation format (`make_external_data.py`), decontaminated them against the
+QuixBugs programs (0 rows dropped), and trained the same r=16, 200-step recipe on the mix
+of 2234 rows (job `6b1c6a48`).
+
+| training data | QuixBugs |
+|---|---|
+| 234 of our verified rows | 12/28 (43%) |
+| + 2000 APIGen-MT rows | **7/28 (25%)** |
+
+Worse, and not by a little. Two plausible causes, both testable: at 200 steps the mixed
+run saw only 0.6 epochs, so it under-trained on everything; and APIGen's general
+function-calling format (arbitrary tools, chatty assistants) pulls the model away from
+the terse one-JSON-action protocol our eval uses.
+
+So "just add public data" is not the answer either. The next honest experiment is either
+the same mix trained longer (so the external rows are actually learned) or filtering the
+external rows to those whose assistant turns look like our protocol. Both are one more
+run each, and I would not spend more without deciding that first.
+
 ## 12. The decision that is left
 
 Nothing else can be proven on the laptop. The gate needs a GPU, and a GPU costs money:
