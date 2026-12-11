@@ -369,6 +369,22 @@ outcomes are in `results/paired_quixbugs.json`; the base per-episode lines were 
 truncated from the log, so the base entries come from its SUMMARY (0/8) rather than from
 a guess.
 
+**Re-run on 28 programs** (job `6b1bbc86`; all 31 programs in the checkout are valid
+tasks, and `bitcount`, `find_first_in_sorted` and `sqrt` are dropped because their tests
+spin for 61s each):
+
+```
+base  0/28 = 0.0%      tuned 6/28 = 21.4%
+difference +21.4%      bootstrap 95% CI [+7.1%, +35.7%]
+McNemar exact two-sided p = 0.031   significant at 0.05
+tuned solved: bucketsort, flatten, gcd, get_factors, is_valid_parenthesization, kheapsort
+```
+
+So on the larger external set the result is significant and smaller (21%, not 50%):
+the 8-program number was optimistic. The base model recovers nothing on this benchmark,
+and the adapter recovers some. `results/paired_quixbugs28.json` holds the inputs, and
+both aggregates come from the job's own final line, not from truncated per-episode logs.
+
 ## 12. The decision that is left
 
 Nothing else can be proven on the laptop. The gate needs a GPU, and a GPU costs money:
