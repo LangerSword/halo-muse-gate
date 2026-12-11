@@ -21,9 +21,10 @@ say() { printf '\n[publish] %s\n' "$*"; }
 
 # Fail before training, not after: the upload needs the repo to exist and the token
 # to be able to write to it.
-hf repos info "$ADAPTER_REPO" --type model > /dev/null 2>&1 \
-  || { say "cannot reach $ADAPTER_REPO. Create it first (huggingface.co/new, Model, owner"
-         say "LangerSword) and check the token can write to it. Stopping before training."; exit 2; }
+hf_api_check=$(curl -sf -o /dev/null -w '%{http_code}' "https://huggingface.co/api/models/$ADAPTER_REPO" || true)
+[ "$hf_api_check" = 200 ] \
+  || { say "cannot reach $ADAPTER_REPO (HTTP ${hf_api_check:-none}). Create it first"
+         say "(huggingface.co/new, Model, owner LangerSword). Stopping before training."; exit 2; }
 
 mkdir -p "$SCRATCH"/{hf,hf/datasets,tmp}
 export HF_HOME="$SCRATCH/hf" TMPDIR="$SCRATCH/tmp"
