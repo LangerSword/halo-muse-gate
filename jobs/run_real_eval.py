@@ -112,7 +112,7 @@ class LocalClient:
         return self.tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True)
 
 
-def arm(name: str, tasks, model, tok) -> None:
+def arm(name: str, tasks, model, tok) -> dict:
     rows = []
     for task in tasks:
         r = run_episode(task, ModelPolicy(LocalClient(model, tok), task), max_turns=MAX_TURNS)
@@ -120,10 +120,12 @@ def arm(name: str, tasks, model, tok) -> None:
                      "recovered": r.recovered, "turns": r.turns})
         print("RESULT " + json.dumps(rows[-1]), flush=True)
     n = len(rows) or 1
-    print("SUMMARY " + json.dumps({"arm": name, "episodes": len(rows),
-                                  "success_rate": round(sum(r["success"] for r in rows) / n, 3),
-                                  "recovery_rate": round(sum(r["recovered"] for r in rows) / n, 3)}),
-          flush=True)
+    summary = {"arm": name, "episodes": len(rows),
+               "success_rate": round(sum(r["success"] for r in rows) / n, 3),
+               "recovery_rate": round(sum(r["recovered"] for r in rows) / n, 3),
+               "solved": sorted(r["task"] for r in rows if r["success"])}
+    print("SUMMARY " + json.dumps(summary), flush=True)
+    return summary
 
 
 def main() -> int:
@@ -139,12 +141,15 @@ def main() -> int:
         print("no real task survived verification", flush=True)
         return 1
 
-    arm("base", tasks, model, tok)
+    summaries = {"base": arm("base", tasks, model, tok)}
     if ADAPTER:
         print(f"loading adapter {ADAPTER}", flush=True)
         tuned = PeftModel.from_pretrained(model, ADAPTER)
         tuned.eval()
-        arm("tuned", tasks, tuned, tok)
+        summaries["tuned"] = arm("tuned", tasks, tuned, tok)
+    # One line at the very end: `hf jobs logs` truncates from the top, so this survives
+    # even when the per-arm summaries above do not.
+    print("FINAL " + json.dumps(summaries), flush=True)
     return 0
 
 
