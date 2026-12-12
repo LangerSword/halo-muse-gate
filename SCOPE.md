@@ -1,7 +1,7 @@
 # Scope
 
 What this repo is, what we post-train, and how we know it worked. Written 2026-12-08.
-The competition runs Dec 1-13, so submissions close 13 December.
+Submissions close 14 Dec, 13:29 IST.
 
 ## The one-sentence version
 
