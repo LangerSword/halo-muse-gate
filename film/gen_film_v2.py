@@ -12,7 +12,7 @@ import json
 INK, TERM, BAR = "#0B0B0C", "#121317", "#292A2E"
 DEEP = "#0E1016"
 PAPER, INKP, MUTEDP, RULE = "#F4F2ED", "#1F2328", "#59636E", "#D8D6D1"
-WHITE, GRAY = "#F2F2F2", "#8B93A1"
+WHITE, GRAY = "#F2F2F2", "#AEB6C4"
 PINK, OK, AMBER, ACCENT = "#F0648C", "#46D39A", "#F0A020", "#FF7A45"
 PANEL = "#14161B"
 X = 96
@@ -53,9 +53,14 @@ def SV(i, x, y, w, h, svg, init=None, zi=0):
 
 
 def glow(i, x, y, w, h, color, blur=180, alpha=0.35, init=None):
-    """An atmosphere field: one soft blob. Never carries text."""
+    """An atmosphere field: one soft blob. Never carries text.
+
+    Kept deliberately faint: it sits behind type, and a bright blob is what makes
+    coloured text unreadable.
+    """
+    a = float(alpha) * 0.55
     return B(i, x, y, w, h, color, 999, init=init or {"opacity": 0},
-             style={"filter": f"blur({blur}px)", "opacity": str(alpha), "mixBlendMode": "screen"})
+             style={"filter": f"blur({blur}px)", "opacity": f"{a:.2f}", "mixBlendMode": "screen"})
 
 
 def rise(i, at, dur=0.45, ease="power3.out"):
@@ -260,8 +265,8 @@ SCENES.append({"id": "b07", "dur": 4.5, "bg": INK, "checkAt": 4.0, "expect": ["a
                    T("h", "adapter (LoRA in Halo)", X, 170, 1400, 44, GRAY, INK, font="mono"),
                    T("big", "32", X, 240, 700, 360, "#5BE0A8", INK, weight=700, h=500, lh=440, ls=-0.04,
                      init={**tilt(88, 0), "scale": 1.1}),
-                   T("of", "/ 42 episodes recovered", X + 340, 520, 1200, 40, GRAY, INK, font="mono"),
-                   T("p", "McNemar p < 0.001", X + 340, 580, 1200, 34, WHITE, INK, font="mono"),
+                   T("of", "/ 42 episodes recovered", X + 560, 520, 1200, 40, GRAY, INK, font="mono"),
+                   T("p", "McNemar p < 0.001", X + 560, 580, 1200, 34, WHITE, INK, font="mono"),
                ] + [
                    B(f"t{i}", X + (i % 14) * 90, 640 + (i // 14) * 70, 60, 44,
                      OK if i < 32 else "transparent", 6, "#33383F",
@@ -291,7 +296,7 @@ SCENES.append({"id": "b08", "dur": 4.0, "bg": INK, "checkAt": 3.5, "expect": ["Q
                    B("tr2", X + 240, 460, 900, 30, "#1A1C22", 4, "#2A2E36", init={"opacity": 1}),
                    B("b2", X + 240, 460, 321, 30, OK, 4, init={"opacity": 0, "scaleX": 0.002},
                      style={"transformOrigin": "left center"}),
-                   T("n2", "10 / 28", X + 620, 446, 300, 40, OK, INK, font="mono", weight=700),
+                   T("n2", "10 / 28", X + 1180, 446, 300, 40, OK, INK, font="mono", weight=700),
                    T("an", "still 18 it does not solve", X, 640, 1728, 46, ACCENT, INK, font="hand"),
                ],
                "tweens": [show("g1", 0, 1.5), rise("h", .1), rise("sub", .3), rise("l1", .6),
@@ -338,6 +343,23 @@ SCENES.append({"id": "b10", "dur": 3.5, "bg": INK, "checkAt": 3.0, "expect": ["h
                            "to": {"x": 1300}},
                           {"id": "sweep", "at": 1.95, "dur": .1, "ease": "none", "to": {"opacity": 0}},
                           rise("u", 1.1), rise("s", 1.4)]})
+
+# The 3D layer, only where it earns its place: a wireframe solid behind the hook, a
+# torus behind the loop, an octahedron at the wordmark. Driven by frame number.
+THREE_LAYERS = {
+    "b01": {"camera": {"pos": [0, 0, 7]},
+            "objects": [{"kind": "ico", "size": 1.5, "pos": [2.3, 0.4, -1], "rx": 0.25, "ry": 0.5,
+                         "color": "#FF7A45", "opacity": 0.30}]},
+    "b05": {"camera": {"pos": [0, 0, 6]},
+            "objects": [{"kind": "torus", "r": 1.9, "tube": 0.03, "pos": [0, 0, -1], "rx": 0.6,
+                         "ry": 0.4, "color": "#46D39A", "opacity": 0.45}]},
+    "b10": {"camera": {"pos": [0, 0, 6], "dz": -0.2},
+            "objects": [{"kind": "octa", "size": 1.2, "pos": [-2.6, 0.6, -1], "rx": 0.2, "ry": 0.6,
+                         "color": "#FF7A45", "opacity": 0.35}]},
+}
+for s in SCENES:
+    if s["id"] in THREE_LAYERS:
+        s["three"] = THREE_LAYERS[s["id"]]
 
 # the reveal guard: every node that starts hidden must be revealed by some tween
 for s in SCENES:

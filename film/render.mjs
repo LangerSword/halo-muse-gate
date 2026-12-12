@@ -6,6 +6,9 @@ const F = 30;
 const W = 1920, H = 1080;
 const data = JSON.parse(fs.readFileSync('scenes.json'));
 const gsapSrc = fs.readFileSync('node_modules/gsap/dist/gsap.min.js', 'utf8');
+// The 3D layer is optional: a scene without `three` renders exactly as before.
+let threeSrc = null;
+try { threeSrc = fs.readFileSync('node_modules/three/build/three.min.js', 'utf8'); } catch {}
 // ONLY=b02,b07 re-renders just those scenes and reuses the existing clips for the rest.
 const only = (process.env.ONLY || '').split(',').filter(Boolean);
 if (!only.length) fs.rmSync('out', {recursive: true, force: true});
@@ -103,6 +106,7 @@ function setup({s, F}) {
   window.seek = f => {
     tl.time(f / F, false);
     document.getElementById('grain').style.backgroundPosition = `${f * 37 % 256}px ${f * 61 % 256}px`;
+    if (window.threeSeek) window.threeSeek(f);
   };
   window.audit = () => {
     const lum = h => {
@@ -138,6 +142,62 @@ function setup({s, F}) {
   };
 }
 
+function setupThree(spec) {
+  // Deterministic 3D: every transform is a function of the frame number, never of a
+  // clock, so seeking to frame f always paints the same picture.
+  try {
+    const THREE = window.THREE;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1920; canvas.height = 1080;
+    canvas.style.cssText = 'position:fixed;left:0;top:0;width:1920px;height:1080px;z-index:0;pointer-events:none';
+    document.body.insertBefore(canvas, document.body.firstChild);
+
+    const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true});
+    renderer.setPixelRatio(1);
+    renderer.setSize(1920, 1080, false);
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(spec.fov || 50, 1920 / 1080, 0.1, 200);
+    const cp = spec.camera?.pos || [0, 0, 7];
+    camera.position.set(cp[0], cp[1], cp[2]);
+
+    const group = new THREE.Group();
+    scene.add(group);
+    for (const o of spec.objects || []) {
+      let geo;
+      if (o.kind === 'ico') geo = new THREE.IcosahedronGeometry(o.size || 1.6, o.detail ?? 1);
+      else if (o.kind === 'torus') geo = new THREE.TorusGeometry(o.r || 1.8, o.tube || 0.06, 12, 96);
+      else if (o.kind === 'octa') geo = new THREE.OctahedronGeometry(o.size || 1.4, 0);
+      else continue;
+      const mat = new THREE.MeshBasicMaterial({
+        color: o.color || '#FF7A45', wireframe: o.wire !== false, transparent: true,
+        opacity: o.opacity ?? 0.5,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(...(o.pos || [0, 0, 0]));
+      mesh.userData = o;
+      group.add(mesh);
+    }
+
+    window.threeSeek = f => {
+      const t = f / 30;
+      for (const m of group.children) {
+        const o = m.userData;
+        m.rotation.x = (o.rx || 0) * t;
+        m.rotation.y = (o.ry || 0) * t;
+        m.position.x = (o.pos?.[0] || 0) + (o.dx || 0) * Math.sin(t * (o.freq || 0.4));
+        m.position.y = (o.pos?.[1] || 0) + (o.dy || 0) * Math.cos(t * (o.freq || 0.4));
+      }
+      if (spec.camera?.dz) camera.position.z = cp[2] + spec.camera.dz * t;
+      camera.lookAt(0, 0, 0);
+      renderer.render(scene, camera);
+    };
+    window.threeSeek(0);
+  } catch (err) {
+    // No WebGL in this environment: the DOM film still renders, so say so and continue.
+    console.warn('three layer skipped:', err.message);
+  }
+}
+
 const browser = await chromium.launch();
 const list = [];
 let failed = false;
@@ -160,6 +220,10 @@ try {
       <div class=fx id=grain></div>`);
     await page.evaluate(v => { document.getElementById('grain').style.backgroundImage = v; }, noise);
     await page.addScriptTag({content: gsapSrc});
+    if (s.three && threeSrc) {
+      await page.addScriptTag({content: threeSrc});
+      await page.evaluate(setupThree, s.three);
+    }
     await page.evaluate(setup, {s, F});
     await page.evaluate(() => document.fonts.ready);
 

@@ -27,7 +27,7 @@
      },
      "style": {
       "filter": "blur(200px)",
-      "opacity": "0.30",
+      "opacity": "0.17",
       "mixBlendMode": "screen"
      },
      "bleed": true
@@ -47,7 +47,7 @@
      },
      "style": {
       "filter": "blur(220px)",
-      "opacity": "0.22",
+      "opacity": "0.12",
       "mixBlendMode": "screen"
      },
      "bleed": true
@@ -61,7 +61,7 @@
      "h": 33,
      "text": "01 / the claim",
      "size": 22,
-     "color": "#8B93A1",
+     "color": "#AEB6C4",
      "on": "#0B0B0C",
      "font": "mono",
      "weight": 400,
@@ -260,7 +260,31 @@
       "scale": 1.05
      }
     }
-   ]
+   ],
+   "three": {
+    "camera": {
+     "pos": [
+      0,
+      0,
+      7
+     ]
+    },
+    "objects": [
+     {
+      "kind": "ico",
+      "size": 1.5,
+      "pos": [
+       2.3,
+       0.4,
+       -1
+      ],
+      "rx": 0.25,
+      "ry": 0.5,
+      "color": "#FF7A45",
+      "opacity": 0.3
+     }
+    ]
+   }
   },
   {
    "id": "b02",
@@ -287,7 +311,7 @@
      },
      "style": {
       "filter": "blur(220px)",
-      "opacity": "0.18",
+      "opacity": "0.10",
       "mixBlendMode": "screen"
      },
      "bleed": true
@@ -386,7 +410,7 @@
      "h": 30,
      "text": "acme-proxy - zsh",
      "size": 20,
-     "color": "#8B93A1",
+     "color": "#AEB6C4",
      "on": "#292A2E",
      "font": "mono",
      "weight": 400,
@@ -706,7 +730,7 @@
      },
      "style": {
       "filter": "blur(240px)",
-      "opacity": "0.10",
+      "opacity": "0.06",
       "mixBlendMode": "screen"
      },
      "bleed": true
@@ -1187,7 +1211,7 @@
      },
      "style": {
       "filter": "blur(220px)",
-      "opacity": "0.18",
+      "opacity": "0.10",
       "mixBlendMode": "screen"
      },
      "bleed": true
@@ -1223,7 +1247,7 @@
      "h": 33,
      "text": "02 / the tool says no",
      "size": 22,
-     "color": "#8B93A1",
+     "color": "#AEB6C4",
      "on": "#0B0B0C",
      "font": "mono",
      "weight": 400,
@@ -1355,7 +1379,7 @@
      "h": 44,
      "text": "list_dir",
      "size": 26,
-     "color": "#8B93A1",
+     "color": "#AEB6C4",
      "on": "#14161B",
      "font": "mono",
      "weight": 400,
@@ -1376,7 +1400,7 @@
      "h": 44,
      "text": "read_file",
      "size": 26,
-     "color": "#8B93A1",
+     "color": "#AEB6C4",
      "on": "#14161B",
      "font": "mono",
      "weight": 400,
@@ -1397,7 +1421,7 @@
      "h": 44,
      "text": "write_file",
      "size": 26,
-     "color": "#8B93A1",
+     "color": "#AEB6C4",
      "on": "#14161B",
      "font": "mono",
      "weight": 400,
@@ -1418,7 +1442,7 @@
      "h": 44,
      "text": "search",
      "size": 26,
-     "color": "#8B93A1",
+     "color": "#AEB6C4",
      "on": "#14161B",
      "font": "mono",
      "weight": 400,
@@ -1439,7 +1463,7 @@
      "h": 44,
      "text": "run_tests",
      "size": 26,
-     "color": "#8B93A1",
+     "color": "#AEB6C4",
      "on": "#14161B",
      "font": "mono",
      "weight": 400,
@@ -1799,7 +1823,7 @@
      },
      "style": {
       "filter": "blur(240px)",
-      "opacity": "0.12",
+      "opacity": "0.07",
       "mixBlendMode": "screen"
      },
      "bleed": true
@@ -2086,7 +2110,32 @@
       "scale": 1.05
      }
     }
-   ]
+   ],
+   "three": {
+    "camera": {
+     "pos": [
+      0,
+      0,
+      6
+     ]
+    },
+    "objects": [
+     {
+      "kind": "torus",
+      "r": 1.9,
+      "tube": 0.03,
+      "pos": [
+       0,
+       0,
+       -1
+      ],
+      "rx": 0.6,
+      "ry": 0.4,
+      "color": "#46D39A",
+      "opacity": 0.45
+     }
+    ]
+   }
   },
   {
    "id": "b06",
@@ -2113,7 +2162,7 @@
      },
      "style": {
       "filter": "blur(240px)",
-      "opacity": "0.14",
+      "opacity": "0.08",
       "mixBlendMode": "screen"
      },
      "bleed": true
@@ -2127,7 +2176,7 @@
      "h": 33,
      "text": "03 / the numbers",
      "size": 22,
-     "color": "#8B93A1",
+     "color": "#AEB6C4",
      "on": "#0B0B0C",
      "font": "mono",
      "weight": 400,
@@ -2149,7 +2198,7 @@
      "h": 66,
      "text": "base model",
      "size": 44,
-     "color": "#8B93A1",
+     "color": "#AEB6C4",
      "on": "#0B0B0C",
      "font": "mono",
      "weight": 400,
@@ -2198,7 +2247,7 @@
      "h": 60,
      "text": "/ 42 episodes recovered",
      "size": 40,
-     "color": "#8B93A1",
+     "color": "#AEB6C4",
      "on": "#0B0B0C",
      "font": "mono",
      "weight": 400,
@@ -3006,7 +3055,7 @@
      },
      "style": {
       "filter": "blur(240px)",
-      "opacity": "0.16",
+      "opacity": "0.09",
       "mixBlendMode": "screen"
      },
      "bleed": true
@@ -3020,7 +3069,7 @@
      "h": 33,
      "text": "03 / the numbers",
      "size": 22,
-     "color": "#8B93A1",
+     "color": "#AEB6C4",
      "on": "#0B0B0C",
      "font": "mono",
      "weight": 400,
@@ -3042,7 +3091,7 @@
      "h": 66,
      "text": "adapter (LoRA in Halo)",
      "size": 44,
-     "color": "#8B93A1",
+     "color": "#AEB6C4",
      "on": "#0B0B0C",
      "font": "mono",
      "weight": 400,
@@ -3085,13 +3134,13 @@
     {
      "id": "of",
      "k": "text",
-     "x": 436,
+     "x": 656,
      "y": 520,
      "w": 1200,
      "h": 60,
      "text": "/ 42 episodes recovered",
      "size": 40,
-     "color": "#8B93A1",
+     "color": "#AEB6C4",
      "on": "#0B0B0C",
      "font": "mono",
      "weight": 400,
@@ -3107,7 +3156,7 @@
     {
      "id": "p",
      "k": "text",
-     "x": 436,
+     "x": 656,
      "y": 580,
      "w": 1200,
      "h": 51,
@@ -4283,7 +4332,7 @@
      },
      "style": {
       "filter": "blur(240px)",
-      "opacity": "0.12",
+      "opacity": "0.07",
       "mixBlendMode": "screen"
      },
      "bleed": true
@@ -4297,7 +4346,7 @@
      "h": 66,
      "text": "QuixBugs, 28 programs",
      "size": 44,
-     "color": "#8B93A1",
+     "color": "#AEB6C4",
      "on": "#0B0B0C",
      "font": "mono",
      "weight": 400,
@@ -4319,7 +4368,7 @@
      "h": 45,
      "text": "an external benchmark, not our tasks",
      "size": 30,
-     "color": "#8B93A1",
+     "color": "#AEB6C4",
      "on": "#0B0B0C",
      "font": "sans",
      "weight": 400,
@@ -4471,7 +4520,7 @@
     {
      "id": "n2",
      "k": "text",
-     "x": 716,
+     "x": 1276,
      "y": 446,
      "w": 300,
      "h": 60,
@@ -4832,7 +4881,7 @@
      },
      "style": {
       "filter": "blur(220px)",
-      "opacity": "0.20",
+      "opacity": "0.11",
       "mixBlendMode": "screen"
      },
      "bleed": true
@@ -4893,7 +4942,7 @@
      "h": 54,
      "text": "github.com/LangerSword/halo-muse-gate",
      "size": 36,
-     "color": "#8B93A1",
+     "color": "#AEB6C4",
      "on": "#0B0B0C",
      "font": "mono",
      "weight": 400,
@@ -5000,7 +5049,32 @@
       "y": 0
      }
     }
-   ]
+   ],
+   "three": {
+    "camera": {
+     "pos": [
+      0,
+      0,
+      6
+     ],
+     "dz": -0.2
+    },
+    "objects": [
+     {
+      "kind": "octa",
+      "size": 1.2,
+      "pos": [
+       -2.6,
+       0.6,
+       -1
+      ],
+      "rx": 0.2,
+      "ry": 0.6,
+      "color": "#FF7A45",
+      "opacity": 0.35
+     }
+    ]
+   }
   }
  ]
 }
