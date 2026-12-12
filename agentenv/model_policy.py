@@ -24,25 +24,30 @@ class ChatClient(Protocol):
     def __call__(self, messages: list[dict]) -> str: ...
 
 
-_JSON_OBJ = re.compile(r"\{.*\}", re.S)
+_DECODER = json.JSONDecoder()
 
 
 def parse_action(text: str) -> dict[str, Any] | None:
-    """Return the model's action, or None when the reply is not one JSON object.
+    """Return the model's action: the LAST well-formed action object in the reply.
 
-    Accepts a bare object, or an object embedded in prose or a code fence, which is
-    what models actually emit.
+    Models reason before they answer, and that reasoning can itself contain JSON, so
+    the first object in the text is often not the action. A greedy regex is worse: with
+    two objects it spans both and parses neither. We scan every '{' with raw_decode,
+    which understands nested braces, and keep the last object that looks like an action.
     """
-    text = text.strip()
-    for block in (text, *[m.group(0) for m in _JSON_OBJ.finditer(text)]):
+    found: dict[str, Any] | None = None
+    i = text.find("{")
+    while i != -1:
         try:
-            obj = json.loads(block)
+            obj, end = _DECODER.raw_decode(text, i)
         except json.JSONDecodeError:
+            i = text.find("{", i + 1)
             continue
         if isinstance(obj, dict) and (obj.get("finish") or "tool" in obj):
             obj.setdefault("args", {})
-            return obj
-    return None
+            found = obj
+        i = text.find("{", end)
+    return found
 
 
 class ModelPolicy:

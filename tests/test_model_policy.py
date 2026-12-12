@@ -20,6 +20,21 @@ class ParseTest(unittest.TestCase):
     def test_finish(self):
         self.assertEqual(parse_action('{"finish": true}'), {"finish": True, "args": {}})
 
+    def test_last_object_wins(self):
+        # reasoning first, the real action last
+        reply = ('I could try {"tool": "list_dir", "args": {"path": "."}} but better:\n'
+                 '{"tool": "write_file", "args": {"path": "a.py", "content": "x = 1"}}')
+        self.assertEqual(parse_action(reply)["tool"], "write_file")
+
+    def test_two_objects_both_parse(self):
+        # a greedy regex would span both objects and parse neither
+        reply = '{"tool": "read_file", "args": {"path": "a.py"}}\n{"finish": true}'
+        self.assertEqual(parse_action(reply), {"finish": True, "args": {}})
+
+    def test_nested_args(self):
+        reply = '{"tool": "write_file", "args": {"path": "a.py", "content": "def f():\\n  return {1: 2}\\n"}}'
+        self.assertEqual(parse_action(reply)["args"]["path"], "a.py")
+
     def test_not_an_action(self):
         self.assertIsNone(parse_action("I think I should read the file first."))
         self.assertIsNone(parse_action('{"foo": 1}'))
