@@ -1,0 +1,28 @@
+# competition/submission.yaml
+# Fill the <...> fields, then set final_review: true before the cutoff (14 Dec, 13:29 IST).
+track: ft-meta
+base_commit: <filled in by competition/setup.sh>
+
+what: |
+  LoRA SFT of Muse Glimmer 30B in Halo for tool-failure recovery, measured with a
+  deterministic fault-injection harness instead of a judge. The model learns to read a
+  tool error, change its action, and finish the task.
+
+result: |
+  Held-out repo, a fault forced in every episode, 14 tasks x 3 seeds:
+  base 0/42 recovered, post-trained 32/42 (76%), McNemar exact p < 0.001; one vote per
+  task 11/14 vs 0/14, p = 0.001. Replicated on a second held-out repo at 62.5%.
+  External benchmark (QuixBugs, 28 programs): base 0/28, adapter 10/28, p = 0.002.
+
+reproduce: "bash scripts/submit_seeds.sh   # retrains 3 adapters and rescores; needs HF Jobs credits"
+
+writeup: <https://huggingface.co/spaces/... the public writeup>
+finetune:
+  post: <https://x.com/... the required post>
+trajectories: <https://huggingface.co/datasets/... the sanitized session archive>
+builds_on: |
+  Halo (whitecircle/halo), Muse Glimmer 30B (meta-models), QuixBugs (eval only),
+  APIGen-MT-5k (tested as extra SFT data; not in the submitted adapter).
+partner_tracks: [huggingface]
+
+final_review: false
