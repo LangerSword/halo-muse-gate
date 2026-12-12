@@ -53,6 +53,6 @@ ADAPTER=$( { for d in "$HALO_DIR" /workspace; do
 say "adapter: $ADAPTER"
 
 say "scoring on QuixBugs (base and the 200-step adapter)"
-TASK_SOURCE=quixbugs QUIXBUGS="$SCRATCH/QuixBugs-master" QB_NAMES="$QB_NAMES" N_TASKS=28 \
-  NATIVE="${NATIVE:-0}" ADAPTER="$ADAPTER" MODEL="$MODEL" \
+TASK_SOURCE=quixbugs QUIXBUGS="$SCRATCH/QuixBugs-master" QB_NAMES="$QB_NAMES" N_TASKS="${N_TASKS:-28}" \
+  MAX_TURNS="${MAX_TURNS:-16}" NATIVE="${NATIVE:-0}" ADAPTER="$ADAPTER" MODEL="$MODEL" \
   python "$HERE/jobs/run_real_eval.py" 2>&1 | grep -vE 'Warning|warn' | tail -40
