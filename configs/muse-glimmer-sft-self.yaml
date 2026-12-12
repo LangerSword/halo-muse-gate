@@ -1,0 +1,47 @@
+# Expert iteration: retrain on the adapter's own grader-accepted rollouts.
+# 100 steps, because the self-generated rows are added to the original ones.
+
+model_name_or_path: meta-models/Muse-Glimmer-30B
+
+dataset:
+- ./gate/data/generated/train.self.jsonl
+conversation_field: prompt
+test_size: 0.05
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 4
+train_on_completions_only: true
+assistant_message_template: "<|start|>assistant"
+max_steps: 100
+learning_rate: 5.0e-05
+lr_scheduler_type: constant
+bf16: true
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+max_length: 2048
+packing: false
+
+output_dir: checkpoints/muse-recovery-self
+save_strategy: "steps"
+save_steps: 100
+save_total_limit: 1
+eval_strategy: "no"
+
+logging_steps: 25
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 0
