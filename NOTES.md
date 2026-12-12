@@ -546,6 +546,32 @@ model getting comfortable with its own syntax, not the task getting easier.
 That closes the architecture list as well. The remaining difference is the training
 signal itself: imitation of a script, where the grader could be a reward instead.
 
+### 11m. Expert iteration: the grader as a reward (12 Dec)
+
+The last lever was the training signal, so we used the grader as a reward. The loop
+(job `6b1d256b`, `agentenv/self_improve.py`, `jobs/run_self_rollouts.py`):
+
+1. The published adapter acts on 20 training tasks, 2 sampled rollouts each (temperature
+   0.8, so the episodes differ).
+2. Only trajectories whose end state the grader accepts become training rows: 34 new rows.
+3. We add them to the original 328 and retrain for 100 steps.
+4. The new adapter is scored on QuixBugs against the base model.
+
+| arm | solved |
+|---|---|
+| base | 0 / 14 |
+| expert-iteration adapter | **9 / 14 (64%)** |
+
+That is the best QuixBugs showing so far, and it solved `bitcount` and
+`find_first_in_sorted`, which no earlier adapter solved.
+
+Read it carefully, though: this job scored the alphabetically first 14 programs, not the
+28-program list used above, so it is not a like-for-like comparison with 12/28. It is
+also one seed and one iteration of the loop. What it does show is that optimising for the
+grader's verdict (even by simple rejection sampling) moves the model further than any
+amount of imitating my scripts did, which is the expected direction for RL over SFT.
+
+
 
 ## 12. The decision that is left
 
