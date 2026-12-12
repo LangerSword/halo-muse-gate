@@ -62,6 +62,23 @@ ADAPTER=$( { for d in "$HALO_DIR" /workspace; do
              done; } | sort | tail -1)
 [ -n "$ADAPTER" ] || { say "no adapter saved"; exit 1; }
 say "phase 3: adapter $ADAPTER; scoring on QuixBugs"
-TASK_SOURCE=quixbugs QUIXBUGS="$SCRATCH/QuixBugs-master" N_TASKS=14 MAX_TURNS=8 \
+TASK_SOURCE=quixbugs QUIXBUGS="$SCRATCH/QuixBugs-master" N_TASKS="${N_TASKS:-28}" MAX_TURNS=8 \
   NATIVE=0 ADAPTER="$ADAPTER" MODEL="$MODEL" SEED=1 \
-  python "$HERE/jobs/run_real_eval.py" 2>&1 | grep -vE 'Warning|warn' | tail -40
+  python "$HERE/jobs/run_real_eval.py" 2>&1 | grep -vE 'Warning|warn' | tee /tmp/self-eval.log | tail -40
+
+# Publish only if the new adapter is at least as good as the one already on the Hub
+# (v1 solved 10 of 28). A measured artifact is not replaced by a worse one.
+if [ "${PUBLISH:-0}" = 1 ]; then
+  SOLVED=$(grep -E '^FINAL' /tmp/self-eval.log | tail -1 | sed 's/^FINAL //' \
+    | python3 -c 'import json,sys; d=json.load(sys.stdin); print(round(d["tuned"]["success_rate"]*d["tuned"]["episodes"]))')
+  say "result: $SOLVED solved (v1: 10)"
+  if [ "$SOLVED" -ge "${PUBLISH_MIN:-10}" ]; then
+    cp "$HERE/model_card.new.md" "$ADAPTER/README.md"
+    sed -i "s|<!-- QUIXBUGS -->|$SOLVED/28|" "$ADAPTER/README.md"
+    say "uploading the better adapter to $ADAPTER_REPO"
+    hf upload "$ADAPTER_REPO" "$ADAPTER" . --repo-type model 2>&1 | tail -2
+    say "published: https://huggingface.co/$ADAPTER_REPO"
+  else
+    say "not publishing: $SOLVED is below the threshold"
+  fi
+fi
