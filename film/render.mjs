@@ -67,6 +67,9 @@ function setup({s, F}) {
       texts.set(e, n.text);
     }
     if (n.k === 'svg') e.innerHTML = n.svg;
+    // Anything the base styles do not cover: gradients, masks, shadows, blend modes,
+    // backdrop filters, perspective. Kept generic so a scene can be as rich as CSS allows.
+    if (n.style) Object.assign(e.style, n.style);
 
     const parent = n.parent === 'cam2' ? els.cam2[0]
       : n.parent ? document.getElementById(n.parent) : root;
