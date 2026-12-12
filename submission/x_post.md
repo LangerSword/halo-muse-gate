@@ -1,37 +1,40 @@
 # The X post (required on a post-training track: its URL goes in `finetune.post`)
 
-Keep it short, one idea, no hashtags. Attach one image: the results table, or a frame of
-the fault log.
+Written with Prose (Slashy) from the raw notes, in the viral technical-post shape:
+blunt hook, concrete turn, one hard number, no hashtags, no emoji. Attach one image: the
+results table, or a frame of the fault log.
 
----
+## Short version (post this one)
 
-my agent's fallback test passed. it tested nothing.
+The fallback test that passed told me nothing, so I forced failures instead. LoRA
+post-trained Muse Glimmer 30B in Halo on tool error recovery. Held-out tasks, a fault in
+each episode: base recovered 0/42, the LoRA 32/42.
 
-turns out the flag everyone sends is ignored by the proxy now, so the request just went
-to the primary and I got a 200 that proved nothing.
+Writeup: https://huggingface.co/spaces/langersword/halo-muse-writeup
 
-so I stopped trusting the 200 and built an environment that forces the failure: refused
-writes, timeouts, truncated tool output. then I graded the end state, not the answer.
+## Long version (a long post or an X Article)
 
-then post-trained Muse Glimmer 30B in Halo on trajectories that fail first, read the
-error, and only then fix the code.
+I thought my agent could recover from tool errors, but my test was too nice to it. The
+flag that everyone uses is ignored by the proxy now, so the request went to the primary
+and the 200 I got back meant nothing.
 
-held-out tasks, a fault in every episode:
-base model 0/42 recovered. adapter 32/42.
+So I made an environment where the failure is forced: writes that get refused, timeouts,
+tool output that gets cut off, 429s. It's deterministic and replayable, and it only looks
+at the end state (the tests for the task pass and the test files that are protected
+haven't changed), never a judge.
 
-writeup + code: <link>
+Then I post-trained Muse Glimmer 30B with LoRA in Halo (White Circle's framework), on
+trajectories where it fails first, sees the error, and then fixes the code. On a held-out
+repo with a fault injected into every episode, 14 tasks x 3 seeds: the base model
+recovered in 0 of 42 episodes. The adapter got 32 of 42 (76%). McNemar p < 0.001. It held
+on a second held-out repo, at 62.5%.
 
----
+It's not just my tasks. On QuixBugs, an external benchmark, 28 programs: 0/28 for the
+base, 10/28 for the adapter. It's a small set of tasks that I made, and I only tried one
+model family. On tasks taken from a real repo it was a wash (0/2 vs 0/2), and six other
+configurations all plateaued at 10-12 of 28, so this isn't a leaderboard result. But the
+agent now sees what went wrong and tries again.
 
-Alternative, shorter:
+Writeup: https://huggingface.co/spaces/langersword/halo-muse-writeup
 
----
-
-I thought my agent recovered from tool errors. it didn't, my test was just too polite.
-
-so: force the fault, grade the end state, and train on the trajectories that fail first
-and fix second.
-
-Muse Glimmer 30B + LoRA in Halo: 0/42 -> 32/42 recovered on held-out tasks.
-
-writeup: <link>
+Code: https://github.com/LangerSword/halo-muse-gate

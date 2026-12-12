@@ -21,7 +21,8 @@ import torch
 from peft import PeftModel
 from transformers import AutoModelForImageTextToText, AutoTokenizer
 
-sys.path.insert(0, "/work")
+# The repo root, wherever this checkout lives (the judges run it from the fork, not /work).
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from agentenv import Workspace, run_episode                              # noqa: E402
 from agentenv.faults import Fault                                         # noqa: E402
 from agentenv.model_policy import ModelPolicy                      # noqa: E402
