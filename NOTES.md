@@ -480,6 +480,34 @@ Where that leaves the submission: the in-house recovery result (0 -> 76%, p < 0.
 the external signal (0/28 -> 12/28, p < 0.001) are the claims to make, with the honest
 note that no data or capacity change we tried improved on the 200-step r16 adapter.
 
+### 11j. More of our own data: the same plateau (12 Dec)
+
+Last lever: our own data volume, which had moved the number before (10 -> 12 when the
+library went from 13 to 23 tasks). The library went to 54 tasks (487 verified rows) and
+we trained the best recipe for 300 steps, 3.8 epochs (job `6b1c8da8`, train_loss 0.0324).
+
+Final tally on the same 28 QuixBugs programs, base 0/28 throughout:
+
+| training data | adapter | steps | QuixBugs |
+|---|---|---|---|
+| 234 rows (23 tasks) | r16 | 200 | **12/28** |
+| 487 rows (54 tasks) | r16 | 300 | 11/28 |
+| 487 rows (54 tasks) | r16 | 60 | 10/28 |
+| 234 rows (23 tasks) | r64 | 300 | 10/28 |
+| 2234 rows (ours + raw APIGen) | r16 | 200 | 7/28 |
+| 1734 rows (ours + terse APIGen) | r16 | 450 | 11/28 |
+
+Six configurations, all between 7 and 12 of 28, with the differences inside the noise
+of a 28-task benchmark. The plateau is real, and it is not data volume, step count or
+adapter capacity. What is left is the shape of the training signal (SFT imitating a
+script versus RL on the grader's reward) or the model itself, and both are bigger than
+what fits before the deadline.
+
+Recommendation: submit the current entry. The claims it supports are the in-house
+recovery result and the external signal, both significant, and the notes state the
+plateau rather than hiding it.
+
+
 ## 12. The decision that is left
 
 Nothing else can be proven on the laptop. The gate needs a GPU, and a GPU costs money:
