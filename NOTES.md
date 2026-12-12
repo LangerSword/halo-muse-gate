@@ -521,6 +521,31 @@ So the parser was a correctness fix, not the missing performance. That closes th
 of minute details I can check for free: truncation (no), LoRA binding (yes, 52 layers),
 generation cap (fixed, +4 programs), greedy-vs-last JSON parsing (fixed, no change).
 
+### 11l. The model's own tool protocol: trained, but not better (12 Dec)
+
+The biggest architectural suspect was the protocol. Muse Glimmer ships an ATEM format
+(`chat_template.jinja`): tool calls as `<atem:function_calls>` blocks, tool outputs as
+`<tool_output>` turns, and the tool schemas in the system block via `tools=`. We had
+been using an ad-hoc JSON action.
+
+We implemented it (`agentenv/native.py`, `make_native_data.py`, native mode in the
+policy and the eval) and trained the same r16/200-step recipe on native-formatted rows
+(job `6b1d0448`, train_loss 0.0261 vs 0.0375 in JSON format). The first evaluation did
+not finish inside the 90-minute job limit, so we re-ran it on 14 programs with 8 turns
+(job `6b1d1aa8`):
+
+| protocol | base | adapter |
+|---|---|---|
+| our JSON action | 0/28 | 12/28 (43%) |
+| native ATEM | 0/14 | **4/14 (29%)** |
+
+On the same 14-program subset the JSON adapter solved about 8. So the native format,
+even though it trains to a lower loss, did not transfer better. The lower loss is the
+model getting comfortable with its own syntax, not the task getting easier.
+
+That closes the architecture list as well. The remaining difference is the training
+signal itself: imitation of a script, where the grader could be a reward instead.
+
 
 ## 12. The decision that is left
 
