@@ -507,6 +507,20 @@ Recommendation: submit the current entry. The claims it supports are the in-hous
 recovery result and the external signal, both significant, and the notes state the
 plateau rather than hiding it.
 
+### 11k. One more minute detail, checked: the action parser (12 Dec)
+
+`parse_action` used a greedy `\{.*\}` and returned the FIRST valid object. With reasoning
+text that contains JSON, or with two objects in one reply, that either executes the wrong
+action or parses nothing and burns the policy's one repair. It is a real bug, and it is
+fixed (`raw_decode` scan, last well-formed action wins, three new tests; 65 tests pass).
+
+It did not move the number. Re-scoring the published adapter on the same 28 programs
+with the fixed parser (job `6b1c995b`) gives **10/28**, unchanged, base still 0/28.
+
+So the parser was a correctness fix, not the missing performance. That closes the list
+of minute details I can check for free: truncation (no), LoRA binding (yes, 52 layers),
+generation cap (fixed, +4 programs), greedy-vs-last JSON parsing (fixed, no change).
+
 
 ## 12. The decision that is left
 
