@@ -128,6 +128,14 @@ accept this architecture at all? It does. `AutoModelForCausalLM` refuses the com
 config, `AutoModelForImageTextToText` builds it, and the text tower builds on its own as
 `MuseGlimmerTextModel`. The details are in `NOTES.md`.
 
+## Demo film
+
+`film/gen_film.py` builds a ten-beat film of the problem and the fix (terminal evidence,
+the docs quote, the tool that refuses, the recovery loop, both scoreboards, the external
+benchmark, the honest limit, the CTA). It renders with `film/render.mjs` and is checked by
+`film/verify.py` (per-beat OCR plus a luminance floor) and the skill's motion check. The
+rendered cut is not committed; it lives outside the repo.
+
 ## Limits
 
 - The tasks are small repositories. The multi-bug tasks (`textkit-multi-1` and friends)
