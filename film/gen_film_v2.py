@@ -248,10 +248,6 @@ SCENES.append({"id": "b06", "dur": 4.0, "bg": INK, "checkAt": 3.5, "expect": ["b
                      init={**tilt(88, 0), "scale": 1.1}),
                    T("of", "/ 42 episodes recovered", X + 250, 520, 1200, 40, GRAY, INK, font="mono"),
                ] + [
-                   B(f"t{i}", X + (i % 14) * 90, 640 + (i // 14) * 70, 60, 44, "transparent", 6,
-                     "#33383F", init={"opacity": 1})
-                   for i in range(42)
-               ] + [
                    T("an", "it never gets back up", X, 900, 1728, 46, ACCENT, INK, font="hand"),
                ],
                "tweens": [show("g1", 0, 1.5), rise("lab", .1), rise("h", .2), pop3d("big", .3, .8),
@@ -268,18 +264,11 @@ SCENES.append({"id": "b07", "dur": 4.5, "bg": INK, "checkAt": 4.0, "expect": ["a
                    T("of", "/ 42 episodes recovered", X + 560, 520, 1200, 40, GRAY, INK, font="mono"),
                    T("p", "McNemar p < 0.001", X + 560, 580, 1200, 34, WHITE, INK, font="mono"),
                ] + [
-                   B(f"t{i}", X + (i % 14) * 90, 640 + (i // 14) * 70, 60, 44,
-                     OK if i < 32 else "transparent", 6, "#33383F",
-                     init={"opacity": 1, "scale": 0.2} if i < 32 else {"opacity": 1})
-                   for i in range(42)
-               ] + [
                    T("an", "the same 42 episodes", X, 900, 1728, 46, ACCENT, INK, font="hand"),
                ],
                "tweens": [show("g1", 0, 1.5), rise("lab", .1), rise("h", .2), pop3d("big", .3, .8),
-                          rise("of", .8), rise("p", 1.1)] +
-                         [{"id": f"t{i}", "at": .9 + i * .03, "dur": .25, "ease": "power2.out",
-                           "to": {"opacity": 1, "scale": 1}} for i in range(32)] +
-                         [rise("an", 2.2), drift(4.5, 1.05)]})
+                          rise("of", .8), rise("p", 1.1),
+                          rise("an", 2.2), drift(4.5, 1.05)]})
 
 # 08 - external benchmark bars
 SCENES.append({"id": "b08", "dur": 4.0, "bg": INK, "checkAt": 3.5, "expect": ["QuixBugs", "base"],
@@ -353,6 +342,11 @@ THREE_LAYERS = {
     "b05": {"camera": {"pos": [0, 0, 6]},
             "objects": [{"kind": "torus", "r": 1.9, "tube": 0.03, "pos": [0, 0, -1], "rx": 0.6,
                          "ry": 0.4, "color": "#46D39A", "opacity": 0.45}]},
+    "b06": {"kind": "doorWall", "lit": 0, "cols": 7, "rows": 6, "camZ0": 13, "camSpeed": 0.6,
+            "bloom": {"strength": 0.7, "radius": 0.6, "threshold": 0.2}},
+    "b07": {"kind": "doorWall", "lit": 32, "cols": 7, "rows": 6, "camZ0": 13, "camSpeed": 0.6,
+            "openAt": 0.4, "stagger": 0.035,
+            "bloom": {"strength": 0.9, "radius": 0.7, "threshold": 0.15}},
     "b10": {"camera": {"pos": [0, 0, 6], "dz": -0.2},
             "objects": [{"kind": "octa", "size": 1.2, "pos": [-2.6, 0.6, -1], "rx": 0.2, "ry": 0.6,
                          "color": "#FF7A45", "opacity": 0.35}]},

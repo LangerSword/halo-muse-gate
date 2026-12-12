@@ -9,6 +9,14 @@ const gsapSrc = fs.readFileSync('node_modules/gsap/dist/gsap.min.js', 'utf8');
 // The 3D layer is optional: a scene without `three` renders exactly as before.
 let threeSrc = null;
 try { threeSrc = fs.readFileSync('node_modules/three/build/three.min.js', 'utf8'); } catch {}
+// Post-processing for the 3D layer, in dependency order (r128 ships these as scripts).
+const threeAddons = {};
+for (const p of ['examples/js/shaders/CopyShader.js', 'examples/js/shaders/LuminosityHighPassShader.js',
+                 'examples/js/postprocessing/EffectComposer.js', 'examples/js/postprocessing/RenderPass.js',
+                 'examples/js/postprocessing/ShaderPass.js', 'examples/js/postprocessing/MaskPass.js',
+                 'examples/js/postprocessing/UnrealBloomPass.js']) {
+  try { threeAddons[p] = fs.readFileSync('node_modules/three/' + p, 'utf8'); } catch {}
+}
 // ONLY=b02,b07 re-renders just those scenes and reuses the existing clips for the rest.
 const only = (process.env.ONLY || '').split(',').filter(Boolean);
 if (!only.length) fs.rmSync('out', {recursive: true, force: true});
@@ -198,17 +206,99 @@ function setupThree(spec) {
   }
 }
 
-const browser = await chromium.launch();
+function setupDoorWall(spec) {
+  // A wall of glowing door frames in perspective: one frame per episode. The base
+  // model leaves them dark, the adapter lights them, and the camera dollies in.
+  // Everything is a function of the frame number, so a seek is exact.
+  try {
+    const THREE = window.THREE;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1920; canvas.height = 1080;
+    canvas.style.cssText = 'position:fixed;left:0;top:0;width:1920px;height:1080px;z-index:0;pointer-events:none';
+    document.body.insertBefore(canvas, document.body.firstChild);
+
+    const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: false});
+    renderer.setPixelRatio(1);
+    renderer.setSize(1920, 1080, false);
+    renderer.setClearColor(new THREE.Color(spec.bg || '#0B0B0C'), 1);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x0B0B0C, spec.fog || 0.035);
+    const camera = new THREE.PerspectiveCamera(spec.fov || 55, 1920 / 1080, 0.1, 200);
+
+    const cols = spec.cols || 7, rows = spec.rows || 6;
+    const gapX = spec.gapX || 1.55, gapY = spec.gapY || 1.75;
+    const w = spec.doorW || 1.0, h = spec.doorH || 2.0;
+    const lit = spec.lit || 0, openAt = spec.openAt ?? 0.2, stagger = spec.stagger ?? 0.035;
+    const palette = spec.colors || ['#46D39A', '#FF7A45', '#6D8CFF'];
+
+    const group = new THREE.Group();
+    scene.add(group);
+    const doors = [];
+    const frameGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, 0.08));
+    const panelGeo = new THREE.PlaneGeometry(w * 0.9, h * 0.9);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const i = r * cols + c;
+        const colour = new THREE.Color(palette[i % palette.length]);
+        const frame = new THREE.LineSegments(
+          frameGeo, new THREE.LineBasicMaterial({color: 0x2A2E36, transparent: true, opacity: 0.9}));
+        frame.position.set((c - (cols - 1) / 2) * gapX, (r - (rows - 1) / 2) * gapY, 0);
+        const panel = new THREE.Mesh(panelGeo, new THREE.MeshBasicMaterial(
+          {color: colour, transparent: true, opacity: 0}));
+        panel.position.z = 0.03;
+        frame.add(panel);
+        group.add(frame);
+        doors.push({frame, panel, i});
+      }
+    }
+    group.position.z = -2;
+    group.rotation.y = spec.rotY || 0;
+
+    let composer = null;
+    if (spec.bloom && THREE.EffectComposer && THREE.UnrealBloomPass) {
+      composer = new THREE.EffectComposer(renderer);
+      composer.addPass(new THREE.RenderPass(scene, camera));
+      const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(1920, 1080),
+                                              spec.bloom.strength ?? 0.9,
+                                              spec.bloom.radius ?? 0.6,
+                                              spec.bloom.threshold ?? 0.15);
+      composer.addPass(bloom);
+    }
+
+    window.threeSeek = f => {
+      const t = f / 30;
+      camera.position.set(0, Math.sin(t * 0.15) * 0.3, (spec.camZ0 ?? 12) - t * (spec.camSpeed ?? 0.9));
+      camera.lookAt(0, 0, group.position.z);
+      for (const d of doors) {
+        const on = d.i < lit && t > openAt + d.i * stagger;
+        const k = on ? Math.min(1, (t - openAt - d.i * stagger) / 0.35) : 0;
+        d.panel.material.opacity = 0.85 * k;
+        d.frame.material.color.setHex(on ? 0x8A93A1 : 0x2A2E36);
+      }
+      group.rotation.y = (spec.rotY || 0) + Math.sin(t * 0.2) * 0.04;
+      if (composer) composer.render(); else renderer.render(scene, camera);
+    };
+    window.threeSeek(0);
+  } catch (err) {
+    console.warn('door wall skipped:', err.message);
+  }
+}
+
 const list = [];
 let failed = false;
 
 try {
   for (const s of data.scenes) {
     if (only.length && !only.includes(s.id)) {
-      if (!fs.existsSync(`out/${s.id}.mp4`)) throw Error('missing clip for ' + s.id);
-      list.push(`file '${s.id}.mp4'`);
+      // Re-render mode: reuse what exists, skip what does not (a crashed earlier run).
+      if (fs.existsSync(`out/${s.id}.mp4`)) list.push(`file '${s.id}.mp4'`);
       continue;
     }
+    // One browser per scene. A shared browser accumulated enough GPU/heap state over a
+    // few 1080p scenes that the renderer process crashed ("Target crashed"), and a
+    // fresh launch costs about a second.
+    const browser = await chromium.launch();
     const page = await browser.newPage({viewport: {width: W, height: H}, deviceScaleFactor: 1});
     page.on('pageerror', e => { console.error(s.id, e.message); failed = true; });
     const noise = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' seed='7'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23n)'/%3E%3C/svg%3E")`;
@@ -222,7 +312,10 @@ try {
     await page.addScriptTag({content: gsapSrc});
     if (s.three && threeSrc) {
       await page.addScriptTag({content: threeSrc});
-      await page.evaluate(setupThree, s.three);
+      if (s.three.bloom) {
+        for (const src of Object.values(threeAddons)) await page.addScriptTag({content: src});
+      }
+      await page.evaluate(s.three.kind === 'doorWall' ? setupDoorWall : setupThree, s.three);
     }
     await page.evaluate(setup, {s, F});
     await page.evaluate(() => document.fonts.ready);
@@ -238,6 +331,7 @@ try {
       console.log('audit', s.id, errors.length ? 'FAIL' : 'ok');
       await page.screenshot({path: `${dir}/audit.png`});
       await page.close();
+      await browser.close();
       continue;
     }
     await page.evaluate(() => window.seek(0));
@@ -250,10 +344,10 @@ try {
       `out/${s.id}.mp4`]);
     list.push(`file '${s.id}.mp4'`);
     await page.close();
+    await browser.close();
     console.log('ok', s.id, N + ' frames');
   }
 } finally {
-  await browser.close();
 }
 
 if (process.env.AUDIT_ONLY) { process.exit(failed ? 1 : 0); }
