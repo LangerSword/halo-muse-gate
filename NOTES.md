@@ -571,6 +571,11 @@ also one seed and one iteration of the loop. What it does show is that optimisin
 grader's verdict (even by simple rejection sampling) moves the model further than any
 amount of imitating my scripts did, which is the expected direction for RL over SFT.
 
+**Follow-up (same day): it did not hold.** A second expert-iteration run, scored on the
+full 28-program list with a 10/28 publish guard, got **10/28**, exactly v1's score. The
+earlier 9/14 was on a different, easier subset. So one round of rejection-sampling SFT is
+not measurably better than the SFT adapter, and nothing was republished.
+
 
 
 ## 12. The decision that is left

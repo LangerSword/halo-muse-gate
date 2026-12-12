@@ -17,6 +17,7 @@ HALO_DIR="${HALO_DIR:-}"
 HALO_DIR="${HALO_DIR:-$SCRATCH/halo}"
 MODEL="${MODEL:-meta-models/Muse-Glimmer-30B}"
 ADAPTER_IN="${ADAPTER_IN:-LangerSword/muse-glimmer-recovery-adapter}"
+ADAPTER_REPO="${ADAPTER_REPO:-LangerSword/muse-glimmer-recovery-adapter}"
 CONFIG=muse-glimmer-sft-self.yaml
 
 say() { printf '\n[self] %s\n' "$*"; }
