@@ -54,5 +54,5 @@ say "adapter: $ADAPTER"
 
 say "scoring on QuixBugs (base and the 200-step adapter)"
 TASK_SOURCE=quixbugs QUIXBUGS="$SCRATCH/QuixBugs-master" QB_NAMES="$QB_NAMES" N_TASKS=28 \
-  ADAPTER="$ADAPTER" MODEL="$MODEL" \
+  NATIVE="${NATIVE:-0}" ADAPTER="$ADAPTER" MODEL="$MODEL" \
   python "$HERE/jobs/run_real_eval.py" 2>&1 | grep -vE 'Warning|warn' | tail -40

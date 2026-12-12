@@ -15,7 +15,18 @@ import urllib.request
 from typing import Any, Callable, Protocol
 
 from .data import TOOL_PROTOCOL
+from .native import atem_call, parse_atem, tool_output
 from .tasks import Task
+
+SYSTEM_NATIVE = (
+    "You act in a sandboxed workspace with tools. Call a tool with an ATEM block. "
+    "Read every tool output before you act again. When the task is done, answer the user."
+)
+REPAIR_NATIVE = (
+    "Reply with one ATEM tool call, e.g. <atem:function_calls><atem:invoke name=\"read_file\">"
+    "<atem:parameter name=\"path\">a.py</atem:parameter></atem:invoke></atem:function_calls>, "
+    "or answer the user when the task is done."
+)
 
 Client = Callable[[list[dict]], str]
 
@@ -59,43 +70,65 @@ class ModelPolicy:
 
     name = "model"
 
-    def __init__(self, client: ChatClient, task: Task, max_repairs: int = 1) -> None:
+    def __init__(self, client: ChatClient, task: Task, max_repairs: int = 1,
+                 native: bool = False) -> None:
         self.client = client
         self.task = task
         self.max_repairs = max_repairs
         self.repairs = 0
+        # Native mode speaks Muse Glimmer's own ATEM protocol (see agentenv.native)
+        # instead of our JSON action, so training and inference match the model.
+        self.native = native
         self.transcript: list[dict] = [
-            {"role": "system", "content": TOOL_PROTOCOL},
+            {"role": "system", "content": SYSTEM_NATIVE if native else TOOL_PROTOCOL},
             {"role": "user", "content": task.instruction},
         ]
 
+    def _observation(self, last: dict) -> str:
+        tool, obs = last["action"]["tool"], last["observation"]
+        if self.native:
+            body = obs if last.get("ok") else f"ERROR {obs}"
+            return tool_output(tool, body)
+        prefix = "TOOL" if last.get("ok") else "TOOL"
+        suffix = "" if last.get("ok") else "ERROR "
+        return f"{prefix} {tool} -> {suffix}{obs}"
+
+    def _parse(self, reply: str) -> dict[str, Any] | None:
+        if self.native:
+            action = parse_atem(reply)
+            if action is not None:
+                return action
+        return parse_action(reply)
+
+    def _render(self, action: dict[str, Any]) -> str:
+        if self.native and "tool" in action:
+            return atem_call(action["tool"], action.get("args", {}))
+        return json.dumps(action, sort_keys=True)
+
     def next_action(self, history: list[dict], task: Task) -> dict[str, Any]:
         if history:
-            last = history[-1]
-            if last.get("ok"):
-                self.transcript.append({"role": "user", "content": f"TOOL {last['action']['tool']} -> {last['observation']}"})
-            else:
-                self.transcript.append({"role": "user", "content": f"TOOL {last['action']['tool']} -> ERROR {last['observation']}"})
+            self.transcript.append({"role": "user", "content": self._observation(history[-1])})
         reply = self.client(list(self.transcript))
-        action = parse_action(reply)
+        action = self._parse(reply)
         if action is None:
             if self.repairs < self.max_repairs:
                 self.repairs += 1
                 self.transcript.append({"role": "assistant", "content": reply[:400]})
                 self.transcript.append({"role": "user", "content":
+                                        REPAIR_NATIVE if self.native else
                                         'Reply with exactly one JSON object: {"tool": name, "args": {...}} '
                                         'or {"finish": true}.'})
                 return self._ask_again(task)
             return {"finish": True}
-        self.transcript.append({"role": "assistant", "content": json.dumps(action, sort_keys=True)})
+        self.transcript.append({"role": "assistant", "content": self._render(action)})
         return action
 
     def _ask_again(self, task: Task) -> dict[str, Any]:
         reply = self.client(list(self.transcript))
-        action = parse_action(reply)
+        action = self._parse(reply)
         if action is None:
             return {"finish": True}
-        self.transcript.append({"role": "assistant", "content": json.dumps(action, sort_keys=True)})
+        self.transcript.append({"role": "assistant", "content": self._render(action)})
         return action
 
 

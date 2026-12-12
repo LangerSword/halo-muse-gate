@@ -1,0 +1,48 @@
+# Native ATEM protocol: the model's own tool-call format, in both data and eval.
+# Same recipe as the best run (r16, 200 steps, 5e-5) so the only change is the format.
+# One seed, because the base arm is deterministic and time is short.
+
+model_name_or_path: meta-models/Muse-Glimmer-30B
+
+dataset:
+- ./gate/data/generated/train.native.jsonl
+conversation_field: prompt
+test_size: 0.05
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 4
+train_on_completions_only: true
+assistant_message_template: "<|start|>assistant"
+max_steps: 200
+learning_rate: 5.0e-05
+lr_scheduler_type: constant
+bf16: true
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+max_length: 2048
+packing: false
+
+output_dir: checkpoints/muse-recovery-native
+save_strategy: "steps"
+save_steps: 200
+save_total_limit: 1
+eval_strategy: "no"
+
+logging_steps: 25
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 0

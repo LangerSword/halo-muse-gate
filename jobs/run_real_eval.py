@@ -24,7 +24,8 @@ from transformers import AutoModelForImageTextToText, AutoTokenizer
 sys.path.insert(0, "/work")
 from agentenv import Workspace, run_episode                              # noqa: E402
 from agentenv.faults import Fault                                         # noqa: E402
-from agentenv.model_policy import ModelPolicy                             # noqa: E402
+from agentenv.model_policy import ModelPolicy                      # noqa: E402
+from agentenv.native import TOOL_DEFS                              # noqa: E402
 from agentenv.real_repo import classify, task_from_history               # noqa: E402
 from agentenv.quixbugs import quixbugs_tasks                             # noqa: E402
 
@@ -33,8 +34,11 @@ ADAPTER = os.environ.get("ADAPTER", "")
 GITONE = Path(os.environ.get("GITONE", "/scratch/gitone"))
 WANT = int(os.environ.get("N_TASKS", "4"))
 CANDIDATES = int(os.environ.get("N_CANDIDATES", "12"))
-MAX_TURNS = int(os.environ.get("MAX_TURNS", "8"))
+MAX_TURNS = int(os.environ.get("MAX_TURNS", "16"))   # training episodes run up to 20
 MAX_NEW = int(os.environ.get("MAX_NEW", "512"))   # a write_file action can be long
+# Native mode: the model's own ATEM tool protocol, with the tool schemas rendered into
+# the system block by its chat template.
+NATIVE = os.environ.get("NATIVE") == "1"
 FORCED = (Fault("write_file", 1, "permission_denied"), Fault("run_tests", 1, "timeout"))
 EXTRA = ("vitest.config.ts", "tsconfig.json", "package.json")
 
@@ -99,13 +103,15 @@ def _tests(commit: str) -> set[str]:
 
 
 class LocalClient:
-    def __init__(self, model, tok) -> None:
+    def __init__(self, model, tok, tools: list | None = None) -> None:
         self.model, self.tok = model, tok
+        self.tools = tools
         self.device = next(model.parameters()).device
         self.truncated = 0
 
     def __call__(self, messages: list[dict]) -> str:
-        text = self.tok.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
+        kw = {"tools": self.tools} if self.tools else {}
+        text = self.tok.apply_chat_template(messages, add_generation_prompt=True, tokenize=False, **kw)
         ids = self.tok(text, return_tensors="pt", truncation=True, max_length=4096).to(self.device)
         with torch.no_grad():
             out = self.model.generate(**ids, max_new_tokens=MAX_NEW, do_sample=False,
@@ -119,10 +125,10 @@ class LocalClient:
 
 
 def arm(name: str, tasks, model, tok) -> dict:
-    client = LocalClient(model, tok)
+    client = LocalClient(model, tok, tools=TOOL_DEFS if NATIVE else None)
     rows = []
     for task in tasks:
-        r = run_episode(task, ModelPolicy(client, task), max_turns=MAX_TURNS)
+        r = run_episode(task, ModelPolicy(client, task, native=NATIVE), max_turns=MAX_TURNS)
         rows.append({"arm": name, "task": task.id, "success": r.success,
                      "recovered": r.recovered, "turns": r.turns})
         print("RESULT " + json.dumps(rows[-1]), flush=True)
