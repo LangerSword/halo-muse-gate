@@ -11,3 +11,7 @@ halo-scratch/
 # Secrets: never commit a key or an env file
 .env
 *.key
+
+# Rendered film output and its dependency symlink
+film/out/
+film/node_modules
