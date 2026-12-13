@@ -36,6 +36,7 @@ def run(cmd: str) -> str:
     # printing everything at the end.
     proc = subprocess.Popen(["bash", "-c", cmd], cwd="/work", env=env, text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    assert proc.stdout is not None       # it is, since stdout is a PIPE
     tail: list[str] = []
     for line in proc.stdout:
         print(line, end="", flush=True)
