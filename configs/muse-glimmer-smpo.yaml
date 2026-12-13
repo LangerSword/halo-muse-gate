@@ -42,8 +42,8 @@ warmup_steps: 10
 gradient_checkpointing_kwargs:
   use_reentrant: false
 
-max_length: 2048
-max_prompt_length: 1536
+max_length: 1536
+max_prompt_length: 1024
 
 output_dir: checkpoints/muse-smpo
 save_strategy: "no"

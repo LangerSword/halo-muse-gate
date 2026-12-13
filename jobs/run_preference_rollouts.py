@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import torch
@@ -22,6 +23,7 @@ from transformers import AutoModelForImageTextToText, AutoTokenizer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from agentenv import run_episode                                       # noqa: E402
+from agentenv.faults import Fault                                      # noqa: E402
 from agentenv.model_policy import ModelPolicy                         # noqa: E402
 from agentenv.preferences import pairs_from_results                   # noqa: E402
 from agentenv.task_library import EVERY_TASK                          # noqa: E402
@@ -35,6 +37,11 @@ K = int(os.environ.get("K", "3"))
 MAX_TURNS = int(os.environ.get("MAX_TURNS", "10"))
 MAX_NEW = int(os.environ.get("MAX_NEW", "512"))
 OUT = os.environ.get("OUT", "/scratch/pref/train.jsonl")
+# The adapter rarely fails on the tasks it trained on, and a pair needs one success and
+# one failure. Forcing two faults per episode creates the failures honestly (they are
+# real infrastructure faults, and the grader still decides who wins).
+FORCE_FAULTS = os.environ.get("FORCE_FAULTS", "1") == "1"
+FORCED = (Fault("write_file", 1, "permission_denied"), Fault("run_tests", 1, "timeout"))
 
 
 class SamplingClient:
@@ -66,7 +73,9 @@ def main() -> int:
         model.eval()
 
     tasks = [t for t in EVERY_TASK + EXTRA_TASKS if t.repo not in TEST_REPOS][:N_TASKS]
-    print(f"sampling {K} rollouts on {len(tasks)} tasks", flush=True)
+    if FORCE_FAULTS:
+        tasks = [replace(t, faults=FORCED) for t in tasks]
+    print(f"sampling {K} rollouts on {len(tasks)} tasks (faults forced: {FORCE_FAULTS})", flush=True)
 
     rows, oks, fails = [], 0, 0
     for task in tasks:
