@@ -65,8 +65,8 @@ for vt in ("Khronos PBR Neutral", "AgX", "Standard"):
 world = bpy.data.worlds.new("w")
 scene.world = world
 world.use_nodes = True
-world.node_tree.nodes["Background"].inputs[0].default_value = (0.004, 0.005, 0.007, 1)
-world.node_tree.nodes["Background"].inputs[1].default_value = 1.0
+world.node_tree.nodes["Background"].inputs[0].default_value = (0.05, 0.06, 0.08, 1)
+world.node_tree.nodes["Background"].inputs[1].default_value = 2.0
 
 
 def mat(name, color, emission=0.0):
@@ -80,8 +80,19 @@ def mat(name, color, emission=0.0):
     return m
 
 
-ink = mat("ink", (0.02, 0.022, 0.028))
-floor_m = mat("floor", (0.012, 0.013, 0.016))
+ink = mat("ink", (0.12, 0.13, 0.15))
+floor_m = mat("floor", (0.08, 0.085, 0.1))
+
+# A dim fill so the corridor reads from the first frame (measured: without it every
+# frame before the door wave was 0% lit, which is a black film, not a moody one).
+fill_data = bpy.data.lights.new("fill", type="AREA")
+fill_data.energy = 1500
+fill_data.size = 20
+fill_data.color = (0.55, 0.62, 0.8)
+fill = bpy.data.objects.new("fill", fill_data)
+fill.location = (0, 0, 6)
+fill.rotation_euler = (math.radians(90), 0, 0)
+bpy.context.scene.collection.objects.link(fill)
 
 # floor
 bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, -1.4))
@@ -137,7 +148,7 @@ for i in range(42):
     b = pm.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = (0.01, 0.012, 0.014, 1)
     b.inputs["Emission Color"].default_value = (0.27, 0.82, 0.6, 1)
-    b.inputs["Emission Strength"].default_value = 0.0
+    b.inputs["Emission Strength"].default_value = 1.2
     p = bpy.data.objects.new(f"panel{i:02d}", panel_me)
     p.data = panel_me.copy()
     p.data.materials.append(pm)
@@ -158,7 +169,7 @@ orb.data.materials.append(orb_m)
 
 # a soft light that travels with it
 light_data = bpy.data.lights.new("orb_light", type="POINT")
-light_data.energy = 120
+light_data.energy = 800
 light_data.color = (1.0, 0.55, 0.3)
 light_data.shadow_soft_size = 0.35
 light = bpy.data.objects.new("orb_light", light_data)
@@ -191,9 +202,9 @@ for f in range(1, FRAMES + 1, 6):
 for i, (p, pm) in enumerate(doors):
     at = OPEN0 + i * STAGGER
     node = pm.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
-    node.default_value = 0.0
+    node.default_value = 1.2
     node.keyframe_insert("default_value", frame=max(1, at))
-    node.default_value = 5.0
+    node.default_value = 9.0
     node.keyframe_insert("default_value", frame=at + 14)
 
 for f in range(1, FRAMES + 1, 10):
