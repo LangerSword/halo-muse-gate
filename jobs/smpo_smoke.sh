@@ -12,6 +12,7 @@ HALO_DIR="${HALO_DIR:-$SCRATCH/halo}"
 
 say() { printf '\n[smoke] %s\n' "$*"; }
 export HF_HOME="$SCRATCH/hf" TMPDIR="$SCRATCH/tmp"
+export HALO_DATASET_NUM_PROC=1      # the dataset-map Manager dies in this container
 mkdir -p "$SCRATCH"/{hf,tmp}
 
 [ -d "$HALO_DIR/.git" ] || git clone --depth 1 https://github.com/whitecircle/halo "$HALO_DIR"
@@ -43,7 +44,7 @@ eval_strategy: "no"
 logging_steps: 1
 report_to: none
 dataloader_num_workers: 0
-preprocessing_num_workers: 0
+preprocessing_num_workers: 1
 use_peft: false
 YAML
 

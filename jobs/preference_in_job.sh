@@ -23,6 +23,8 @@ say() { printf '\n[pref] %s\n' "$*"; }
 
 mkdir -p "$SCRATCH"/{hf,tmp,pref}
 export HF_HOME="$SCRATCH/hf" TMPDIR="$SCRATCH/tmp"
+# The dataset-map Manager cannot start in this container, so keep mapping in-process.
+export HALO_DATASET_NUM_PROC=1
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
