@@ -1,0 +1,54 @@
+# SMPO on preference pairs built from the adapter's own grader-labelled rollouts.
+# Keys follow Halo's smpo example (examples/preference/qwen3_5/smpo-...yaml); the
+# values are adapted to LoRA on a small, self-generated pair set.
+#
+# SMPO over DPO: it holds no reference model (one 30B in memory, not two), its margin
+# loss goes to exactly zero once a pair is separated, and its SFT anchor keeps generation
+# quality from drifting on a few hundred pairs.
+
+model_name_or_path: meta-models/Muse-Glimmer-30B
+attn_implementation: sdpa
+
+dataset:
+- ./gate/data/pref/train.jsonl
+test_size: 0.05
+
+# The pair is (a step the grader accepted, a step that led to failure), so the margin
+# should be real but not huge: 0.4 target with a 0.2 initial band.
+beta: 0.1
+target_margin: 0.4
+initial_margin: 0.2
+chosen_sft_ratio: 0.75          # keep the chosen side anchored to SFT
+loss_type: smooth_lower_bound
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 4
+num_train_epochs: 2
+learning_rate: 5.0e-06
+lr_scheduler_type: cosine
+warmup_steps: 10
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+max_length: 2048
+max_prompt_length: 1536
+
+output_dir: checkpoints/muse-smpo
+save_strategy: "no"
+eval_strategy: "no"
+logging_steps: 5
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 0
