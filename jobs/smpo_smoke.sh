@@ -43,6 +43,7 @@ eval_strategy: "no"
 logging_steps: 1
 report_to: none
 dataloader_num_workers: 0
+preprocessing_num_workers: 0
 use_peft: false
 YAML
 

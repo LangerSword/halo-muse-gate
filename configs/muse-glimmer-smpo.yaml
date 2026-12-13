@@ -52,3 +52,6 @@ logging_steps: 5
 logging_first_step: true
 report_to: none
 dataloader_num_workers: 0
+# datasets.map spawns a multiprocess Manager when this is > 1, and the Manager dies in
+# the job container (EOFError). One process is enough for a few hundred pairs.
+preprocessing_num_workers: 0
