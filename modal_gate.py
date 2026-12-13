@@ -32,9 +32,18 @@ def run(cmd: str) -> str:
                        f"git clone --depth 1 {REPO} /work"], capture_output=True, text=True)
     if setup.returncode != 0:
         return setup.stderr[-2000:]
-    res = subprocess.run(["bash", "-c", cmd], cwd="/work", capture_output=True, text=True, env=env)
+    # Stream, so a long run shows progress in `modal run` and in the dashboard instead of
+    # printing everything at the end.
+    proc = subprocess.Popen(["bash", "-c", cmd], cwd="/work", env=env, text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    tail: list[str] = []
+    for line in proc.stdout:
+        print(line, end="", flush=True)
+        tail.append(line)
+        del tail[:-200]
+    proc.wait()
     CACHE.commit()
-    return (res.stdout + res.stderr)[-6000:]
+    return "".join(tail[-40:])
 
 
 @app.local_entrypoint()
