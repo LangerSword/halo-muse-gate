@@ -68,7 +68,11 @@ def arm(name: str, tasks, model, tok) -> None:
     # lost. One compact line at the end always survives, and the file is printed again
     # at the very end of the job.
     print("SUMMARY " + json.dumps(rows), flush=True)
-    with open(os.environ.get("RESULT_FILE", "/scratch/eval-results.jsonl"), "a") as fh:
+    # The result file's directory is not guaranteed to exist (a clean checkout has no
+    # /scratch), and a crash here loses the whole arm after it has already run.
+    result_file = Path(os.environ.get("RESULT_FILE", "/scratch/eval-results.jsonl"))
+    result_file.parent.mkdir(parents=True, exist_ok=True)
+    with result_file.open("a") as fh:
         fh.write(json.dumps({"seed": SEED, "arm": name, "rows": rows}) + "\n")
 
 

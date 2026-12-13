@@ -6,11 +6,11 @@ results table, or a frame of the fault log.
 
 ## Short version (post this one)
 
-The fallback test that passed told me nothing, so I forced failures instead. LoRA
-post-trained Muse Glimmer 30B in Halo on tool error recovery. Held-out tasks, a fault in
-each episode: base recovered 0/42, the LoRA 32/42.
+I trained an agent that can only fail. Then I scored it on the outcome.
 
-Writeup: https://huggingface.co/spaces/langersword/halo-muse-writeup
+30B Muse Glimmer in Halo, LoRA post-trained. Fault in every episode, held-out. Base: 0/42. Adapter: 32/42 (76%), p<0.001. No LLM judge. QuixBugs: 0/28 to 10/28.
+
+https://huggingface.co/spaces/langersword/halo-muse-writeup
 
 ## Long version (a long post or an X Article)
 
