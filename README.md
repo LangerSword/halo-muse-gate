@@ -1,6 +1,6 @@
 # halo-muse-gate
 
-We post-train Muse Glimmer 30B in Halo. The model learns one skill: it recovers from a
+I post-train Muse Glimmer 30B in Halo. The model learns one skill: it recovers from a
 tool failure.
 
 **Measured result.** We force a fault in every held-out episode. The base model recovers
